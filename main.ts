@@ -233,16 +233,16 @@ class Solver {
   }
   branchCell(grid) {
     const { width: W, height: H } = this.p;
-    let best = -1, bestN = Infinity;
-    for (let y = 0; y < H; y++) {
-      let n = 0, first = -1;
-      for (let x = 0; x < W; x++) if (grid[y * W + x] === U) { n++; if (first < 0) first = y * W + x; }
-      if (n > 0 && n < bestN) { bestN = n; best = first; }
-    }
-    for (let x = 0; x < W; x++) {
-      let n = 0, first = -1;
-      for (let y = 0; y < H; y++) if (grid[y * W + x] === U) { n++; if (first < 0) first = y * W + x; }
-      if (n > 0 && n < bestN) { bestN = n; best = first; }
+    // Prefer most-constrained line, then the cell in that line that is also in the most-constrained perpendicular line.
+    const rowUnk = new Int32Array(H);
+    const colUnk = new Int32Array(W);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (grid[y * W + x] === U) { rowUnk[y]++; colUnk[x]++; }
+    let best = -1, bestScore = Infinity;
+    for (let y = 0; y < H; y++) if (rowUnk[y] > 0) {
+      for (let x = 0; x < W; x++) if (grid[y * W + x] === U) {
+        const score = rowUnk[y] + colUnk[x]; // sum of unknowns in row+col
+        if (score < bestScore) { bestScore = score; best = y * W + x; }
+      }
     }
     return best;
   }

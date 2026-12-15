@@ -10,7 +10,7 @@ It reads puzzles in the competition format and writes verified solutions. All de
    - Fast DP line solver (forward/backward placement tables, reused scratch buffers).  
    - Propagation to fixed point.  
    - Probing: try every unknown cell both ways; contradictions are ruled out and agreements are fixed.  
-   - Iterative DFS that branches on the first unknown cell of the most-constrained line (FILLED tried first).  
+   - Iterative DFS that branches on the cell with the lowest sum of unknowns in its row and column (improved variable ordering; FILLED tried first).  
    - Budgets are measured in line solves so the whole set stays comfortably under a 60 s wall.
 
 2. **Large puzzles (side ≥ 60)**  
