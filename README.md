@@ -1,0 +1,72 @@
+# Nonogram Solver (Belief Propagation + Exact Search)
+
+Deterministic nonogram (Picross / Griddlers) solver originally built for the make.fun bounty *nonogram-solver-01-run-20261202*.
+
+It reads puzzles in the competition format and writes verified solutions. All decisions are work-budgeted (line solves / BP iterations); there is no wall-clock dependency and no randomness, so two runs produce byte-identical output.
+
+## Algorithm
+
+1. **Exact search (side ≤ ~50)**  
+   - Fast DP line solver (forward/backward placement tables, reused scratch buffers).  
+   - Propagation to fixed point.  
+   - Probing: try every unknown cell both ways; contradictions are ruled out and agreements are fixed.  
+   - Iterative DFS that branches on the first unknown cell of the most-constrained line (FILLED tried first).  
+   - Budgets are measured in line solves so the whole set stays comfortably under a 60 s wall.
+
+2. **Large puzzles (side ≥ 60)**  
+   - Loopy belief propagation over the factor graph (each row/column clue is a regular-language factor).  
+   - Exact cell marginals via forward-backward DP on a placement automaton.  
+   - Messages are log-odds with damping.  
+   - The thresholded BP grid already satisfies the large majority of lines.  
+   - Cells belonging to violated lines (and optionally low-confidence cells) are left unknown; the rest are fixed.  
+   - The exact solver finishes the remaining few hundred cells.  
+   - A second BP run with different damping is used as a rescue when the first finish fails.  
+   - Every candidate is verified against all clues before acceptance.
+
+3. **Fallback**  
+   The best partial grid found so far is written (unknowns as `.`) so every instance always produces a validly formatted answer.
+
+## Usage
+
+```bash
+# Environment variables used by the competition harness (defaults shown)
+export MAKEFUN_INPUT_DIR=/input
+export MAKEFUN_OUTPUT_DIR=/output
+
+# Layout expected:
+#   /input/<id>/puzzle.txt
+#   /output/<id>/solution.txt
+
+node main.ts
+```
+
+`puzzle.txt` format (first line = width height, then height row clues, then width column clues):
+
+```
+5 5
+1 1
+3
+1 1
+3
+1 1
+1 1
+1 1
+1 1
+1 1
+1 1
+```
+
+Solution is a grid of `#` (filled) and `.` (empty), one row per line.
+
+The file is plain JavaScript written in a `.ts` extension; Node 22 runs it directly with no build step.
+
+## Design notes
+
+- All scratch buffers are allocated once per solver instance and reused.
+- The line DP is careful about empty clues and about clearing stale entries when line length changes.
+- BP state can be warm-started (messages + automata) so additional iterations are cheap; residual early-stop (`maxDelta < 1e-3`) is used.
+- Determinism is absolute: no `Date`, no `Math.random`, no environment-dependent control flow.
+
+## License
+
+BSD Zero Clause License (see `LICENSE`).

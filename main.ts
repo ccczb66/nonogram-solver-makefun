@@ -1,6 +1,6 @@
 // Nonogram solver for make.fun bounty nonogram-solver-01-run-20261202.
-// Own implementation (see README.md for the algorithm and the measured
-// practice results). Plain JavaScript in a .ts file: Node 22 runs it as-is.
+// Own implementation — see README.md for the full algorithm description.
+// Plain JavaScript in a .ts file: Node 22 runs it as-is (no build step).
 //
 // Strategy per puzzle:
 //   1. Exact search (small/medium, and a token attempt on big puzzles):
@@ -522,23 +522,20 @@ function bpRun(st, addIters, damping) {
   return ok;
 }
 
-// Thresholded grid + beliefs from the state's current messages.
-function bpGridBel(st) {
-  const { width: W, height: H } = st.p;
-  const bel = new Float64Array(W * H);
-  for (let i = 0; i < bel.length; i++) bel[i] = bpClamp(st.msgR[i] + st.msgC[i]);
-  const grid = new Uint8Array(W * H);
-  for (let i = 0; i < grid.length; i++) grid[i] = bel[i] > 0 ? 1 : 0;
-  return { grid, bel };
-}
-
-function bpThresholdGrid(p, maxIter, damping) {
+function bpThresholdGrid(p, iters, damping) {
   const st = bpInit(p);
-  bpRun(st, maxIter, damping);
-  return bpGridBel(st);
+  bpRun(st, iters, damping);
+  const { width: W, height: H } = p;
+  const grid = new Uint8Array(W * H);
+  const bel = new Float64Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    const lo = st.msgR[i] + st.msgC[i];
+    bel[i] = lo;
+    grid[i] = lo > 0 ? 1 : 0;
+  }
+  return { grid, bel, st };
 }
 
-// Rows/columns whose clue the thresholded grid violates.
 function badLines(p, grid) {
   const { width: W, height: H } = p;
   const clueOf = (cells, n) => {
