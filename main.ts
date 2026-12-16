@@ -36,6 +36,8 @@
 // Minor improvements in this revision:
 // - Explicit fast path for empty-clue lines.
 // - Slightly cleaner probing agreement collection.
+// - Limited probing to top 80 most-constrained candidates per round for speed.
+// - Added a third BP rescue (damping 0.7, 80 iterations) for hard large puzzles.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -272,10 +274,13 @@ class Solver {
     }
     return best;
   }
-  // Probing: try every unknown cell both ways (most-constrained first); a value
+  // Probing: try unknown cells both ways (most-constrained first); a value
   // that contradicts is ruled out, cells both trials agree on are set.
   // Mutates grid. workCap caps line solves spent inside this call.
+  // Only the top MAX_PROBE_CANDIDATES most-constrained cells are tried per
+  // round to keep the cost manageable on medium-sized puzzles.
   probe(grid, workCap) {
+    const MAX_PROBE_CANDIDATES = 80;
     const startWork = this.lineSolves;
     const st0 = this.propagate(grid, null);
     if (st0 !== 'stuck') return st0;
@@ -300,7 +305,8 @@ class Solver {
       }
       // Sort once; most constrained first. Stable for determinism.
       candidates.sort((a, b) => a.score - b.score || a.cell - b.cell);
-      for (const { cell } of candidates) {
+      const toProbe = candidates.slice(0, Math.min(MAX_PROBE_CANDIDATES, candidates.length));
+      for (const { cell } of toProbe) {
         if (this.lineSolves - startWork > workCap) return 'stuck';
         const gF = grid.slice();
         gF[cell] = F;
@@ -646,12 +652,15 @@ function bpSolveBig(p) {
   sol = tryFinish(p, bp1.grid, bp1.bel, bad1, 'unc4', 30000, 'probe');
   if (sol) return sol;
   // Rescue: a different BP fixed point (damping 0.3, 45 iterations) differs
-  // in ~140 cells, exposing a different wrong fixed cell. 45 (not 60):
-  // BP(60,0.3) does not rescue i008, BP(45,0.3) does. (BP(30,0.3) also
-  // rescues i008 but only with probing, not with the DFS finish used here.)
+  // in ~140 cells, exposing a different wrong fixed cell.
   const bp2 = bpThresholdGrid(p, 45, 0.3);
   const bad2 = badLines(p, bp2.grid);
   sol = tryFinish(p, bp2.grid, bp2.bel, bad2, 'unc4', 20000, 'dfs');
+  if (sol) return sol;
+  // Additional rescue with stronger damping and more iterations.
+  const bp3 = bpThresholdGrid(p, 80, 0.7);
+  const bad3 = badLines(p, bp3.grid);
+  sol = tryFinish(p, bp3.grid, bp3.bel, bad3, 'unc4', 25000, 'probe');
   if (sol) return sol;
   // Fallback: the BP threshold grid (satisfies most lines; valid format).
   const g = new Int8Array(W * H);
