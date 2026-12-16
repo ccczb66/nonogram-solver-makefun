@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Simple local test runner for the nonogram solver.
 // Usage: node test.js
-// Expects the solver in main.ts (or main.js).
+// Expects the solver in main.ts (plain JS that Node can execute).
 
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -22,7 +22,30 @@ const samples = [
 4
 2
 `,
-    // We only check that it produces a valid full solution.
+  },
+  {
+    id: 'heart',
+    puzzle: `10 10
+2 2
+4 4
+1 1 1 1
+1 6 1
+1 6 1
+1 6 1
+1 1 1 1
+4 4
+2 2
+0
+2
+2 2
+2 2
+4 4
+4 4
+4 4
+2 2
+2 2
+2
+`,
   },
 ];
 
@@ -39,7 +62,7 @@ for (const s of samples) {
 
 // Run the solver
 const env = { ...process.env, MAKEFUN_INPUT_DIR: tmpIn, MAKEFUN_OUTPUT_DIR: tmpOut };
-const res = spawnSync('node', ['main.js'], { env, stdio: 'inherit' });
+const res = spawnSync('node', ['main.ts'], { env, stdio: 'inherit' });
 if (res.status !== 0) {
   console.error('Solver failed to run');
   process.exit(1);
