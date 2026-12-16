@@ -246,7 +246,7 @@ class Solver {
     }
     return best;
   }
-  // Probing: try every unknown cell both ways (row-major order); a value
+  // Probing: try every unknown cell both ways (most-constrained first); a value
   // that contradicts is ruled out, cells both trials agree on are set.
   // Mutates grid. workCap caps line solves spent inside this call.
   probe(grid, workCap) {
@@ -255,8 +255,19 @@ class Solver {
     if (st0 !== 'stuck') return st0;
     for (let moved = true; moved;) {
       moved = false;
+      // Collect unknown cells sorted by constraint (most constrained first)
+      const candidates = [];
+      const { width: W, height: H } = this.p;
+      const rowUnk = new Int32Array(H);
+      const colUnk = new Int32Array(W);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (grid[y * W + x] === U) { rowUnk[y]++; colUnk[x]++; }
       for (let cell = 0; cell < grid.length; cell++) {
         if (grid[cell] !== U) continue;
+        const y = (cell / W) | 0, x = cell % W;
+        candidates.push({ cell, score: rowUnk[y] + colUnk[x] });
+      }
+      candidates.sort((a, b) => a.score - b.score); // smaller score = more constrained
+      for (const { cell } of candidates) {
         if (this.lineSolves - startWork > workCap) return 'stuck';
         const gF = grid.slice(); gF[cell] = F;
         const sF = this.propagate(gF, cell);
@@ -290,7 +301,7 @@ class Solver {
     }
     return 'stuck';
   }
-  // Iterative DFS with probing at every node. Budgets count line solves.
+  // Iterative DFS with probing at every node (most-constrained cells first). Budgets count line solves.
   // startGrid: optional partial grid to start from (U/F/E); defaults to all
   // unknown. Returns the solved grid, or null (fallbackGrid then holds the
   // root grid after its probe, for a validly formatted partial answer).
@@ -629,7 +640,7 @@ function bpSolveBig(p) {
 // so they get a token exact budget first, then the BP pipeline.
 function budgetsFor(maxSide) {
   if (maxSide <= 30) return { work: 50000, probeCap: 50000 };
-  if (maxSide <= 50) return { work: 150000, probeCap: 150000 };
+  if (maxSide <= 50) return { work: 200000, probeCap: 200000 };
   return { work: 40000, probeCap: 40000 };
 }
 
