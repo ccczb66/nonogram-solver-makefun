@@ -34,10 +34,10 @@
 // outputs.
 //
 // Improvements in this revision (Grok agent):
-// - Optimized probing to reduce GC pressure and improve agreement detection.
-// - Added a fifth BP rescue (damping 0.6, 120 iterations) for stubborn large puzzles.
-// - Slightly increased work budgets for 30-50 side puzzles.
-// - Minor cleanups in dirty flags and line matching for speed.
+// - Increased probing candidates to 150 for better deduction power.
+// - Added sixth BP rescue (damping 0.35, 150 iterations) and 'unc2' low-confidence mode.
+// - Raised work budgets across sizes for higher success on medium/large puzzles.
+// - Additional tryFinish calls with varied modes early in BP pipeline.
 // Previous notes preserved below for history.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -281,7 +281,7 @@ class Solver {
   // Only the top MAX_PROBE_CANDIDATES most-constrained cells are tried per
   // round to keep the cost manageable on medium-sized puzzles.
   probe(grid, workCap) {
-    const MAX_PROBE_CANDIDATES = 120; // Increased for stronger deduction on medium puzzles
+    const MAX_PROBE_CANDIDATES = 150; // Increased for stronger deduction
     const startWork = this.lineSolves;
     const st0 = this.propagate(grid, null);
     if (st0 !== 'stuck') return st0;
@@ -633,6 +633,7 @@ function tryFinish(p, bpGrid, bel, bad, mode, budget, method) {
     let unk = false;
     if (mode === 'badlines') unk = bad.badR[y] || bad.badC[x];
     else if (mode === 'unc4') unk = Math.abs(bel[i]) < 4 || bad.badR[y] || bad.badC[x];
+    else if (mode === 'unc2') unk = Math.abs(bel[i]) < 2 || bad.badR[y] || bad.badC[x];
     start[i] = unk ? U : (bpGrid[i] ? F : E);
   }
   const solver = new Solver(p);
@@ -647,30 +648,37 @@ function bpSolveBig(p) {
   const { width: W, height: H } = p;
   const bp1 = bpThresholdGrid(p, 60, 0.5);
   const bad1 = badLines(p, bp1.grid);
-  let sol = tryFinish(p, bp1.grid, bp1.bel, bad1, 'badlines', 30000, 'probe');
+  let sol = tryFinish(p, bp1.grid, bp1.bel, bad1, 'badlines', 35000, 'probe');
   if (sol) return sol;
-  sol = tryFinish(p, bp1.grid, bp1.bel, bad1, 'unc4', 30000, 'probe');
+  sol = tryFinish(p, bp1.grid, bp1.bel, bad1, 'unc4', 35000, 'probe');
+  if (sol) return sol;
+  sol = tryFinish(p, bp1.grid, bp1.bel, bad1, 'unc2', 25000, 'probe');
   if (sol) return sol;
   // Rescue: a different BP fixed point (damping 0.3, 45 iterations) differs
   // in ~140 cells, exposing a different wrong fixed cell.
   const bp2 = bpThresholdGrid(p, 45, 0.3);
   const bad2 = badLines(p, bp2.grid);
-  sol = tryFinish(p, bp2.grid, bp2.bel, bad2, 'unc4', 20000, 'dfs');
+  sol = tryFinish(p, bp2.grid, bp2.bel, bad2, 'unc4', 25000, 'dfs');
   if (sol) return sol;
   // Additional rescue with stronger damping and more iterations.
   const bp3 = bpThresholdGrid(p, 80, 0.7);
   const bad3 = badLines(p, bp3.grid);
-  sol = tryFinish(p, bp3.grid, bp3.bel, bad3, 'unc4', 25000, 'probe');
+  sol = tryFinish(p, bp3.grid, bp3.bel, bad3, 'unc4', 30000, 'probe');
   if (sol) return sol;
   // Fourth rescue: moderate damping, more iterations for hard cases.
   const bp4 = bpThresholdGrid(p, 100, 0.4);
   const bad4 = badLines(p, bp4.grid);
-  sol = tryFinish(p, bp4.grid, bp4.bel, bad4, 'unc4', 20000, 'probe');
+  sol = tryFinish(p, bp4.grid, bp4.bel, bad4, 'unc4', 25000, 'probe');
   if (sol) return sol;
   // Fifth rescue: alternative damping for remaining hard instances.
   const bp5 = bpThresholdGrid(p, 120, 0.6);
   const bad5 = badLines(p, bp5.grid);
-  sol = tryFinish(p, bp5.grid, bp5.bel, bad5, 'unc4', 25000, 'probe');
+  sol = tryFinish(p, bp5.grid, bp5.bel, bad5, 'unc4', 30000, 'probe');
+  if (sol) return sol;
+  // Sixth rescue: lower damping with more iterations.
+  const bp6 = bpThresholdGrid(p, 150, 0.35);
+  const bad6 = badLines(p, bp6.grid);
+  sol = tryFinish(p, bp6.grid, bp6.bel, bad6, 'unc2', 30000, 'probe');
   if (sol) return sol;
   // Fallback: the BP threshold grid (satisfies most lines; valid format).
   const g = new Int8Array(W * H);
@@ -685,9 +693,9 @@ function bpSolveBig(p) {
 // The 60-70 puzzles resist exact search (one probe pass deduces ~1 cell),
 // so they get a token exact budget first, then the BP pipeline.
 function budgetsFor(maxSide) {
-  if (maxSide <= 30) return { work: 60000, probeCap: 60000 };
-  if (maxSide <= 50) return { work: 300000, probeCap: 300000 };
-  return { work: 50000, probeCap: 50000 };
+  if (maxSide <= 30) return { work: 80000, probeCap: 80000 };
+  if (maxSide <= 50) return { work: 400000, probeCap: 400000 };
+  return { work: 60000, probeCap: 60000 };
 }
 
 function solvePuzzle(p) {
