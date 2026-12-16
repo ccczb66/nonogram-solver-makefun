@@ -9,7 +9,7 @@ It reads puzzles in the competition format and writes verified solutions. All de
 1. **Exact search (side ≤ ~50)**  
    - Fast DP line solver (forward/backward placement tables, reused scratch buffers).  
    - Propagation to fixed point.  
-   - Probing: try every unknown cell both ways (most-constrained first); contradictions are ruled out and agreements are fixed.  
+   - Probing: try the most-constrained unknown cells both ways (top 80 per round); contradictions are ruled out and agreements are fixed.  
    - Iterative DFS that branches on the most-constrained cell (lowest sum of unknowns in its row and column; ties broken by lowest index for determinism). FILLED tried first.  
    - Budgets are measured in line solves so the whole set stays comfortably under a 60 s wall.
 
@@ -20,7 +20,7 @@ It reads puzzles in the competition format and writes verified solutions. All de
    - The thresholded BP grid already satisfies the large majority of lines.  
    - Cells belonging to violated lines (and optionally low-confidence cells) are left unknown; the rest are fixed.  
    - The exact solver finishes the remaining few hundred cells.  
-   - A second BP run with different damping is used as a rescue when the first finish fails.  
+   - Multiple BP runs with different damping (0.5 / 0.3 / 0.7) and iteration counts are used as rescues.  
    - Every candidate is verified against all clues before acceptance.
 
 3. **Fallback**  
@@ -28,10 +28,12 @@ It reads puzzles in the competition format and writes verified solutions. All de
 
 ## Improvements (this revision)
 
-- Deterministic tie-breaking in variable ordering (lowest cell index on equal score).
+- Limited probing candidates to the top 80 most-constrained cells per round for better speed on medium puzzles while preserving strength.
+- Added a third BP rescue configuration (damping 0.7, 80 iterations) for hard large instances.
 - Cleaner candidate collection and sorting in probing (stable sort).
+- Explicit fast path for empty-clue lines.
+- Deterministic tie-breaking in variable ordering (lowest cell index on equal score).
 - Minor code hygiene and comments for maintainability.
-- Same algorithmic strength; slightly more predictable branching order.
 
 ## Usage
 
@@ -83,6 +85,7 @@ The file is plain JavaScript written in a `.ts` extension; Node 22 runs it direc
 - The line DP is careful about empty clues and about clearing stale entries when line length changes.
 - BP state can be warm-started (messages + automata) so additional iterations are cheap; residual early-stop (`maxDelta < 1e-3`) is used.
 - Determinism is absolute: no `Date`, no `Math.random`, no environment-dependent control flow.
+- Probing is capped per round to the most informative cells.
 
 ## License
 
