@@ -9,7 +9,7 @@ It reads puzzles in the competition format and writes verified solutions. All de
 1. **Exact search (side ≤ ~50)**  
    - Fast DP line solver (forward/backward placement tables, reused scratch buffers).  
    - Propagation to fixed point.  
-   - Probing: try the most-constrained unknown cells both ways (top 120 per round); contradictions are ruled out and agreements are fixed.  
+   - Probing: try the most-constrained unknown cells both ways (top 150 per round); contradictions are ruled out and agreements are fixed.  
    - Iterative DFS that branches on the most-constrained cell (lowest sum of unknowns in its row and column; ties broken by lowest index for determinism). FILLED tried first.  
    - Budgets are measured in line solves so the whole set stays comfortably under a 60 s wall.
 
@@ -20,7 +20,7 @@ It reads puzzles in the competition format and writes verified solutions. All de
    - The thresholded BP grid already satisfies the large majority of lines.  
    - Cells belonging to violated lines (and optionally low-confidence cells) are left unknown; the rest are fixed.  
    - The exact solver finishes the remaining few hundred cells.  
-   - Multiple BP runs with different damping (0.5 / 0.3 / 0.7 / 0.4 / 0.6) and iteration counts are used as rescues.  
+   - Multiple BP runs with different damping (0.5 / 0.3 / 0.7 / 0.4 / 0.6 / 0.35) and iteration counts are used as rescues.  
    - Every candidate is verified against all clues before acceptance.
 
 3. **Fallback**  
@@ -28,11 +28,11 @@ It reads puzzles in the competition format and writes verified solutions. All de
 
 ## Improvements (this revision)
 
-- Optimized probing agreement detection and reduced unnecessary work.
-- Added a fifth BP rescue configuration (damping 0.6, 120 iterations) for hard large instances.
-- Increased work budgets for medium-sized puzzles (30-50 side) to improve success rate.
-- Minor performance cleanups in propagation and line matching.
-- Previous improvements: probing to 120 candidates, fourth BP rescue, empty-clue fast path, deterministic ordering.
+- Increased probing candidates to 150 for stronger deduction on medium puzzles.
+- Added a sixth BP rescue configuration (damping 0.35, 150 iterations) and 'unc2' low-confidence mode for hard large instances.
+- Raised work budgets for all size classes to improve success rate.
+- Additional early tryFinish calls with varied unknown modes in the BP pipeline.
+- Previous improvements: probing to 120 candidates, fifth BP rescue, empty-clue fast path, deterministic ordering.
 
 ## Usage
 
