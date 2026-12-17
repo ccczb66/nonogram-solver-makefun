@@ -9,7 +9,7 @@ It reads puzzles in the competition format and writes verified solutions. All de
 1. **Exact search (side ≤ ~50)**  
    - Fast DP line solver (forward/backward placement tables, reused scratch buffers) with empty-clue fast path.  
    - Propagation to fixed point.  
-   - Probing: try the most-constrained unknown cells both ways (top 400 per round); contradictions are ruled out and agreements are fixed.  
+   - Probing: try the most-constrained unknown cells both ways (top 600 per round); contradictions are ruled out and agreements are fixed.  
    - Iterative DFS that branches on the most-constrained cell (lowest sum of unknowns in its row and column; ties broken by lowest index for determinism). FILLED tried first.  
    - Budgets measured in line solves.
 
@@ -29,11 +29,12 @@ It reads puzzles in the competition format and writes verified solutions. All de
 ## Improvements (this revision)
 
 - Restored complete, non-truncated implementation.
-- Efficient probing limited to top-400 most-constrained cells.
+- Efficient probing limited to top-600 most-constrained cells (increased from 400 for stronger deduction).
 - Empty-clue fast path.
 - Extended multi-rescue BP ladder with varied parameters and higher finish budgets.
 - Null-safety around BP results.
-- **Numerical stability**: Alpha messages in belief propagation are now normalized after every cell step to prevent floating-point overflow on longer lines.
+- **Numerical stability**: Alpha messages in belief propagation are now normalized after every cell step to prevent floating-point overflow on longer lines. BP_CLAMP raised to 40.
+- Increased work budgets for medium-sized puzzles (≤50) to allow deeper search.
 
 ## Usage
 
