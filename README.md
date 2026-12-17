@@ -28,13 +28,11 @@ It reads puzzles in the competition format and writes verified solutions. All de
 
 ## Improvements (this revision)
 
-- Restored complete, non-truncated implementation.
-- Efficient probing limited to top-600 most-constrained cells (increased from 400 for stronger deduction).
-- Empty-clue fast path.
-- Extended multi-rescue BP ladder with varied parameters and higher finish budgets.
-- Null-safety around BP results.
-- **Numerical stability**: Alpha messages in belief propagation are now normalized after every cell step to prevent floating-point overflow on longer lines. BP_CLAMP raised to 40.
-- Increased work budgets for medium-sized puzzles (≤50) to allow deeper search.
+- **Numerical stability in BP**: Alpha messages are now normalized after every cell step (not only at the end) to prevent floating-point overflow/underflow on longer lines. This matches the intended design and improves reliability on large puzzles.
+- Increased probe candidates to 800 for stronger deduction.
+- Higher work budgets for small/medium puzzles (≤50) and for the BP finish stage.
+- Extended BP rescue ladder with additional damping/iteration combinations.
+- Primary BP now starts with more iterations.
 
 ## Usage
 
