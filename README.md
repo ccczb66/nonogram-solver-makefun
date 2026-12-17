@@ -33,6 +33,7 @@ It reads puzzles in the competition format and writes verified solutions. All de
 - Empty-clue fast path.
 - Extended multi-rescue BP ladder with varied parameters and higher finish budgets.
 - Null-safety around BP results.
+- **Numerical stability**: Alpha messages in belief propagation are now normalized after every cell step to prevent floating-point overflow on longer lines.
 
 ## Usage
 
