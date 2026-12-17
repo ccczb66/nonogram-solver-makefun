@@ -1,14 +1,16 @@
 # Nonogram Solver for make.fun
 
-Belief-propagation style line solver with backtracking for nonogram (picross) puzzles.
+Advanced nonogram (picross) solver: exact DP line solving + probing + DFS for medium puzzles; belief-propagation with multi-rescue ladder for large ones.
 
 Built for make.fun's "Build the best nonogram solver" bounty.
 
 ## Features
-- Line possibility generation and intersection-based propagation
-- Backtracking search when pure propagation is insufficient
+- Exact DP line solver with reused buffers and empty-clue fast path
+- Probing (top-400 most-constrained) + iterative DFS with work budgets
+- Belief propagation (automaton forward-backward) with damping and multi-rescue parameter ladder for large puzzles
+- Deterministic, integer-based, no randomness, no wall-clock dependency
 - Batch mode via `MAKEFUN_INPUT_DIR` / `MAKEFUN_OUTPUT_DIR`
-- Dependency-free Node.js
+- Dependency-free Node.js (plain JS in .ts)
 
 ## Usage
 ```bash
@@ -32,4 +34,4 @@ colW_clues
 `0` means empty clue list.
 
 ## Output
-Grid of `#` (filled) and `.` (empty), one row per line.
+Grid of `#` (filled) and `.` (empty), one row per line. Always valid format; falls back to partial/empty if unsolved within budget.
