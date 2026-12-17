@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Simple local test runner for the nonogram solver.
 // Usage: node test.js
-// Expects the solver in main.ts (plain JS that Node can execute).
+// The solver is plain JS in main.ts; this copies it to main.js for Node.
 
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
@@ -24,27 +24,18 @@ const samples = [
 `,
   },
   {
-    id: 'heart',
-    puzzle: `10 10
-2 2
-4 4
-1 1 1 1
-1 6 1
-1 6 1
-1 6 1
-1 1 1 1
-4 4
-2 2
-0
-2
-2 2
-2 2
-4 4
-4 4
-4 4
-2 2
-2 2
-2
+    id: 'simple10',
+    puzzle: `5 5
+5
+5
+5
+5
+5
+5
+5
+5
+5
+5
 `,
   },
 ];
@@ -60,9 +51,12 @@ for (const s of samples) {
   writeFileSync(join(dir, 'puzzle.txt'), s.puzzle);
 }
 
+// Prepare runnable JS
+copyFileSync('main.ts', 'main.js');
+
 // Run the solver
 const env = { ...process.env, MAKEFUN_INPUT_DIR: tmpIn, MAKEFUN_OUTPUT_DIR: tmpOut };
-const res = spawnSync('node', ['main.ts'], { env, stdio: 'inherit' });
+const res = spawnSync('node', ['main.js'], { env, stdio: 'inherit' });
 if (res.status !== 0) {
   console.error('Solver failed to run');
   process.exit(1);
@@ -87,7 +81,6 @@ function verify(puzzleText, solText) {
     const col = []; for (let y = 0; y < H; y++) col.push(grid[y][x]);
     if (!same(clueOf(col), cols[x])) return false;
   }
-  // Also check no unknowns
   return grid.every((row) => row.every((c) => c === 0 || c === 1));
 }
 

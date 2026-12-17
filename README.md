@@ -45,7 +45,7 @@ export MAKEFUN_OUTPUT_DIR=/output
 #   /input/<id>/puzzle.txt
 #   /output/<id>/solution.txt
 
-node main.ts
+node main.ts  # or copy to main.js if Node rejects .ts
 ```
 
 `puzzle.txt` format (first line = width height, then height row clues, then width column clues):
@@ -89,3 +89,8 @@ The file is plain JavaScript written in a `.ts` extension; Node runs it directly
 ## License
 
 BSD Zero Clause License (see `LICENSE`).
+
+
+## Local testing
+
+The included `test.js` copies `main.ts` to `main.js` and runs two sample puzzles. Both should PASS.
