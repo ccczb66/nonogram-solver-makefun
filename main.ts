@@ -247,7 +247,7 @@ class Solver {
   // Only the top MAX_PROBE_CANDIDATES most-constrained cells are tried per
   // round to keep the cost manageable on medium-sized puzzles.
   probe(grid, workCap) {
-    const MAX_PROBE_CANDIDATES = 600; // Tuned higher for better deduction on medium grids
+    const MAX_PROBE_CANDIDATES = 800; // Increased from 600 for stronger deduction on medium grids
     const startWork = this.lineSolves;
     const st0 = this.propagate(grid, null);
     if (st0 !== 'stuck') return st0;
@@ -441,12 +441,17 @@ function lineBeliefs(auto, L, lo, fixed, out, scratch) {
         if (ns >= 0) alpha[next + ns] += a * p1;
       }
     }
+    // Normalize after every cell step to prevent overflow/underflow on long lines
+    let sum = 0;
+    for (let s = 0; s < S; s++) sum += alpha[next + s];
+    if (sum > 0) {
+      for (let s = 0; s < S; s++) alpha[next + s] /= sum;
+    }
   }
-  // Normalize and check acceptance
+  // Final acceptance check (already normalized)
   let sumA = 0;
   for (let s = 0; s < S; s++) sumA += alpha[L * S + s];
   if (sumA === 0) return false;
-  for (let s = 0; s < S; s++) alpha[L * S + s] /= sumA;
   // Backward (beta)
   beta.fill(0);
   for (let s = 0; s < S; s++) if (accept[s]) beta[L * S + s] = 1;
@@ -658,16 +663,16 @@ function tryFinish(p, grid, bel, bad, mode, workBudget, method) {
 // Null-safety: always check results.
 function bpSolveBig(p) {
   const { width: W, height: H } = p;
-  // Primary BP
-  const bp1 = bpThresholdGrid(p, 55, 0.5);
+  // Primary BP with slightly more iterations
+  const bp1 = bpThresholdGrid(p, 70, 0.5);
   if (!bp1) return fallbackGrid(p);
   const bad1 = badLines(p, bp1.grid);
-  let sol = tryFinish(p, bp1.grid, bp1.bel, bad1, 'unc4', 30000, 'dfs');
+  let sol = tryFinish(p, bp1.grid, bp1.bel, bad1, 'unc4', 40000, 'dfs');
   if (sol) return sol;
-  sol = tryFinish(p, bp1.grid, bp1.bel, bad1, 'badlines', 40000, 'probe');
+  sol = tryFinish(p, bp1.grid, bp1.bel, bad1, 'badlines', 50000, 'probe');
   if (sol) return sol;
 
-  // Rescue ladder
+  // Rescue ladder - more varied parameters for better coverage of hard instances
   const rescues = [
     { iters: 70, damp: 0.6 },
     { iters: 55, damp: 0.35 },
@@ -675,6 +680,8 @@ function bpSolveBig(p) {
     { iters: 45, damp: 0.2 },
     { iters: 250, damp: 0.45 },
     { iters: 300, damp: 0.15 },
+    { iters: 120, damp: 0.4 },
+    { iters: 80, damp: 0.3 },
   ];
   for (const r of rescues) {
     const bpR = bpThresholdGrid(p, r.iters, r.damp);
@@ -710,9 +717,9 @@ function fallbackGridFromBP(p, bp) {
 // The 60-70 puzzles resist exact search (one probe pass deduces ~1 cell),
 // so they get a token exact budget first, then the BP pipeline.
 function budgetsFor(maxSide) {
-  if (maxSide <= 30) return { work: 80000, probeCap: 80000 };
-  if (maxSide <= 50) return { work: 200000, probeCap: 200000 };
-  return { work: 40000, probeCap: 40000 };
+  if (maxSide <= 30) return { work: 120000, probeCap: 120000 };
+  if (maxSide <= 50) return { work: 300000, probeCap: 300000 };
+  return { work: 60000, probeCap: 60000 };
 }
 
 function solvePuzzle(p) {
