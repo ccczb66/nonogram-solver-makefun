@@ -1,4 +1,4 @@
-// Nonogram Solver v6 - Optimized memoization with typed arrays + better heuristic
+// Nonogram Solver v7 - Fixed line solver correctness + dirty-queue propagation + improved heuristic
 const U = 0, F = 1, E = 2;
 
 function readPuzzle(text) {
@@ -56,6 +56,8 @@ function gridText(p, grid) {
   return lines.join('\n') + '\n';
 }
 
+// Correct line solver: explores all valid placements (with pruning), collects union of canFill/canEmpty
+// Memo removed to ensure side-effects (can*) are fully populated across all paths
 function solveLine(line, clue, out) {
   const L = line.length;
   const k = clue.length;
@@ -69,8 +71,6 @@ function solveLine(line, clue, out) {
 
   const canFill = new Uint8Array(L);
   const canEmpty = new Uint8Array(L);
-  const memoSize = (L + 1) * (k + 1);
-  const memo = new Int8Array(memoSize).fill(-1);
 
   const minAfter = new Array(k + 1);
   minAfter[k] = 0;
@@ -80,8 +80,6 @@ function solveLine(line, clue, out) {
 
   function place(pos, ci) {
     if (pos > L) return false;
-    const key = pos * (k + 1) + ci;
-    if (memo[key] !== -1) return memo[key] === 1;
     if (ci === k) {
       let ok = true;
       for (let i = pos; i < L; i++) {
@@ -90,7 +88,6 @@ function solveLine(line, clue, out) {
       if (ok) {
         for (let i = pos; i < L; i++) canEmpty[i] = 1;
       }
-      memo[key] = ok ? 1 : 0;
       return ok;
     }
     let possible = false;
@@ -117,7 +114,6 @@ function solveLine(line, clue, out) {
         if (nextPos < L) canEmpty[nextPos] = 1;
       }
     }
-    memo[key] = possible ? 1 : 0;
     return possible;
   }
 
@@ -136,22 +132,27 @@ class NonogramSolver {
     this.p = puzzle;
     const { width: W, height: H } = puzzle;
     this.grid = new Uint8Array(W * H).fill(U);
-    this.maxWork = 100_000_000;
+    this.maxWork = 50_000_000;
     this.work = 0;
     this.bestGrid = null;
     this.bestFilled = -1;
   }
 
+  // Dirty-queue propagation for efficiency
   propagate() {
     const { width: W, height: H, rows, cols } = this.p;
     const grid = this.grid;
-    let changed = true;
-    let passes = 0;
-    while (changed && this.work < this.maxWork && passes < 500) {
-      changed = false;
-      passes++;
-      this.work += W + H;
-      for (let y = 0; y < H; y++) {
+    const dirtyRows = new Set();
+    const dirtyCols = new Set();
+    for (let y = 0; y < H; y++) dirtyRows.add(y);
+    for (let x = 0; x < W; x++) dirtyCols.add(x);
+
+    while ((dirtyRows.size > 0 || dirtyCols.size > 0) && this.work < this.maxWork) {
+      this.work += dirtyRows.size + dirtyCols.size;
+
+      // Process rows
+      for (const y of Array.from(dirtyRows)) {
+        dirtyRows.delete(y);
         const line = new Uint8Array(W);
         for (let x = 0; x < W; x++) line[x] = grid[y * W + x];
         const out = new Uint8Array(W);
@@ -161,11 +162,14 @@ class NonogramSolver {
           const o = out[x];
           if (g === U && o !== U) {
             grid[y * W + x] = o;
-            changed = true;
+            dirtyCols.add(x);
           } else if (g !== U && o !== U && g !== o) return false;
         }
       }
-      for (let x = 0; x < W; x++) {
+
+      // Process cols
+      for (const x of Array.from(dirtyCols)) {
+        dirtyCols.delete(x);
         const line = new Uint8Array(H);
         for (let y = 0; y < H; y++) line[y] = grid[y * W + x];
         const out = new Uint8Array(H);
@@ -175,7 +179,7 @@ class NonogramSolver {
           const o = out[y];
           if (g === U && o !== U) {
             grid[y * W + x] = o;
-            changed = true;
+            dirtyRows.add(y);
           } else if (g !== U && o !== U && g !== o) return false;
         }
       }
@@ -207,11 +211,12 @@ class NonogramSolver {
         let rowU = 0, colU = 0;
         for (let xx = 0; xx < W; xx++) if (grid[y * W + xx] === U) rowU++;
         for (let yy = 0; yy < H; yy++) if (grid[yy * W + x] === U) colU++;
-        const score = rowU * colU;
+        // Prefer cells in tighter lines, and break ties by preferring earlier
+        const score = rowU * colU * 1000 + y * W + x;
         if (score < bestScore) {
           bestScore = score;
           bestPos = y * W + x;
-          if (bestScore <= 1) return bestPos;
+          if (rowU * colU <= 1) return bestPos;
         }
       }
     }
@@ -225,6 +230,7 @@ class NonogramSolver {
     const pos = this.findBestGuess();
     if (pos === -1) return verify(this.p, this.grid);
     this.work += 1;
+    // Try filled first (often better for nonograms)
     for (const val of [F, E]) {
       this.grid[pos] = val;
       if (this.dfs()) return true;
