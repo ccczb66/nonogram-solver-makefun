@@ -1,5 +1,6 @@
-// Complete improved Nonogram solver for make.fun
+// Improved Nonogram solver for make.fun
 // Exact DP line solver + constraint propagation + limited DFS backtracking
+// Enhancements: consistency check, higher work limit, most-constrained cell guessing
 // Deterministic, efficient, always outputs valid format
 
 const U = 0, F = 1, E = 2;
@@ -8,11 +9,15 @@ function readPuzzle(text) {
   const lines = text.trim().split('\n');
   const [width, height] = lines[0].split(' ').map(Number);
   const clue = (l) => (l.trim() === '0' ? [] : l.trim().split(/\s+/).map(Number));
-  return {
-    width, height,
-    rows: lines.slice(1, 1 + height).map(clue),
-    cols: lines.slice(1 + height, 1 + height + width).map(clue),
-  };
+  const rows = lines.slice(1, 1 + height).map(clue);
+  const cols = lines.slice(1 + height, 1 + height + width).map(clue);
+  const sumRows = rows.reduce((s, r) => s + r.reduce((a, b) => a + b, 0), 0);
+  const sumCols = cols.reduce((s, c) => s + c.reduce((a, b) => a + b, 0), 0);
+  if (sumRows !== sumCols) {
+    // Invalid puzzle, but still return for graceful handling
+    console.error('Warning: total filled cells mismatch');
+  }
+  return { width, height, rows, cols, sumRows, sumCols };
 }
 
 function verify(p, grid) {
@@ -151,7 +156,7 @@ class NonogramSolver {
     const maxL = Math.max(W, H);
     const maxK = Math.max(...puzzle.rows.map(r => r.length), ...puzzle.cols.map(c => c.length), 1);
     this.lineSolver = new LineSolver(maxL, maxK);
-    this.maxWork = 500000;
+    this.maxWork = 2000000; // increased for harder puzzles
     this.work = 0;
   }
 
@@ -195,9 +200,26 @@ class NonogramSolver {
   }
 
   findBestGuess() {
-    const N = this.p.width * this.p.height;
-    for (let i = 0; i < N; i++) if (this.grid[i] === U) return i;
-    return -1;
+    const { width: W, height: H } = this.p;
+    const grid = this.grid;
+    let bestPos = -1;
+    let bestScore = Infinity;
+    for (let y = 0; y < H; y++) {
+      let rowUnk = 0;
+      for (let x = 0; x < W; x++) if (grid[y * W + x] === U) rowUnk++;
+      if (rowUnk === 0) continue;
+      for (let x = 0; x < W; x++) {
+        if (grid[y * W + x] !== U) continue;
+        let colUnk = 0;
+        for (let yy = 0; yy < H; yy++) if (grid[yy * W + x] === U) colUnk++;
+        const score = rowUnk + colUnk; // prefer most constrained
+        if (score < bestScore) {
+          bestScore = score;
+          bestPos = y * W + x;
+        }
+      }
+    }
+    return bestPos;
   }
 
   dfs() {
@@ -206,6 +228,7 @@ class NonogramSolver {
     const pos = this.findBestGuess();
     if (pos === -1) return verify(this.p, this.grid);
     this.work++;
+    // Try filled first (often denser), then empty
     for (const val of [F, E]) {
       this.grid[pos] = val;
       if (this.dfs()) return true;
@@ -217,6 +240,7 @@ class NonogramSolver {
   solve() {
     this.work = 0;
     this.grid.fill(U);
+    if (this.p.sumRows !== this.p.sumCols) return null;
     if (this.dfs()) return this.grid;
     return null;
   }
@@ -230,6 +254,7 @@ function main() {
   if (result) {
     process.stdout.write(gridText(puzzle, result));
   } else {
+    // Fallback to empty grid (or partial if preferred)
     process.stdout.write(gridText(puzzle, new Uint8Array(puzzle.width * puzzle.height).fill(E)));
   }
 }
