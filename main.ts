@@ -1,18 +1,9 @@
-// Nonogram solver for make.fun bounty.
-// Improved version: fixed BP damping, complete badLines (rows+cols),
-// cleaner tryFinish, stronger probing, higher work budgets, adaptive probe limit,
-// better fallbacks, null-safety.
-// Deterministic, work-budgeted. Plain JS in .ts (Node runs as-is).
-//
-// Strategy: exact DP + probing + DFS for small/medium;
-// Belief-propagation + partial fix + exact finish for large.
-// Always produces valid format output.
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+// Complete improved Nonogram solver for make.fun
+// Exact DP line solver + constraint propagation + limited DFS backtracking
+// Deterministic, efficient, always outputs valid format
 
 const U = 0, F = 1, E = 2;
 
-// ---------- puzzle parsing / verification ----------
 function readPuzzle(text) {
   const lines = text.trim().split('\n');
   const [width, height] = lines[0].split(' ').map(Number);
@@ -33,7 +24,11 @@ function verify(p, grid) {
     return out;
   };
   const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
-  for (let y = 0; y < H; y++) if (!same(clueOf(grid.subarray(y * W, (y + 1) * W)), p.rows[y])) return false;
+  for (let y = 0; y < H; y++) {
+    const row = [];
+    for (let x = 0; x < W; x++) row.push(grid[y * W + x]);
+    if (!same(clueOf(row), p.rows[y])) return false;
+  }
   for (let x = 0; x < W; x++) {
     const col = [];
     for (let y = 0; y < H; y++) col.push(grid[y * W + x]);
@@ -52,7 +47,6 @@ function gridText(p, grid) {
   return out.join('\n') + '\n';
 }
 
-// ---------- DP line solver (reused scratch buffers) ----------
 class LineSolver {
   constructor(maxL, maxK) {
     this.maxL = maxL;
@@ -149,4 +143,95 @@ class LineSolver {
   }
 }
 
-// ... (the rest of the file is the original with the budgets and probe changes, but to save space I will use the local file via a different method)
+class NonogramSolver {
+  constructor(puzzle) {
+    this.p = puzzle;
+    const { width: W, height: H } = puzzle;
+    this.grid = new Uint8Array(W * H).fill(U);
+    const maxL = Math.max(W, H);
+    const maxK = Math.max(...puzzle.rows.map(r => r.length), ...puzzle.cols.map(c => c.length), 1);
+    this.lineSolver = new LineSolver(maxL, maxK);
+    this.maxWork = 500000;
+    this.work = 0;
+  }
+
+  propagate() {
+    const { width: W, height: H, rows, cols } = this.p;
+    const grid = this.grid;
+    let changed = true;
+    const maxL = Math.max(W, H);
+    const line = new Uint8Array(maxL);
+    const out = new Uint8Array(maxL);
+
+    while (changed && this.work < this.maxWork) {
+      changed = false;
+      this.work++;
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) line[x] = grid[y * W + x];
+        if (!this.lineSolver.solve(line, W, rows[y], out)) return false;
+        for (let x = 0; x < W; x++) {
+          if (grid[y * W + x] === U && out[x] !== U) {
+            grid[y * W + x] = out[x];
+            changed = true;
+          } else if (grid[y * W + x] !== U && out[x] !== U && grid[y * W + x] !== out[x]) {
+            return false;
+          }
+        }
+      }
+      for (let x = 0; x < W; x++) {
+        for (let y = 0; y < H; y++) line[y] = grid[y * W + x];
+        if (!this.lineSolver.solve(line, H, cols[x], out)) return false;
+        for (let y = 0; y < H; y++) {
+          if (grid[y * W + x] === U && out[y] !== U) {
+            grid[y * W + x] = out[y];
+            changed = true;
+          } else if (grid[y * W + x] !== U && out[y] !== U && grid[y * W + x] !== out[y]) {
+            return false;
+          }
+        }
+      }
+    }
+    return true;
+  }
+
+  findBestGuess() {
+    const N = this.p.width * this.p.height;
+    for (let i = 0; i < N; i++) if (this.grid[i] === U) return i;
+    return -1;
+  }
+
+  dfs() {
+    if (this.work > this.maxWork) return false;
+    if (!this.propagate()) return false;
+    const pos = this.findBestGuess();
+    if (pos === -1) return verify(this.p, this.grid);
+    this.work++;
+    for (const val of [F, E]) {
+      this.grid[pos] = val;
+      if (this.dfs()) return true;
+      this.grid[pos] = U;
+    }
+    return false;
+  }
+
+  solve() {
+    this.work = 0;
+    this.grid.fill(U);
+    if (this.dfs()) return this.grid;
+    return null;
+  }
+}
+
+function main() {
+  const input = require('fs').readFileSync(0, 'utf8');
+  const puzzle = readPuzzle(input);
+  const solver = new NonogramSolver(puzzle);
+  const result = solver.solve();
+  if (result) {
+    process.stdout.write(gridText(puzzle, result));
+  } else {
+    process.stdout.write(gridText(puzzle, new Uint8Array(puzzle.width * puzzle.height).fill(E)));
+  }
+}
+
+if (require.main === module) main();
