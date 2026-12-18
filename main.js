@@ -70,38 +70,7 @@ function solveLine(line, clue, out) {
     }
     return true;
   }
-  const canF = new Uint8Array(L);
-  const canE = new Uint8Array(L);
-  let found = 0;
-
-  function place(pos, ci) {
-    if (ci === k) {
-      // rest must be empty
-      for (let i = pos; i < L; i++) if (line[i] === F) return;
-      found++;
-      for (let i = 0; i < L; i++) {
-        // we need to track what this placement did; use a temp? better build mask
-      }
-      return;
-    }
-    const len = clue[ci];
-    const minRest = clue.slice(ci + 1).reduce((a, b) => a + b + 1, 0) - 1;
-    for (let start = pos; start + len + minRest <= L; start++) {
-      // check if we can place empty before start
-      let ok = true;
-      for (let i = pos; i < start; i++) if (line[i] === F) { ok = false; break; }
-      if (!ok) continue;
-      // place block
-      for (let i = start; i < start + len; i++) if (line[i] === E) { ok = false; break; }
-      if (!ok) continue;
-      if (start + len < L && line[start + len] === F) continue; // must separate
-      // recurse
-      place(start + len + 1, ci + 1);
-      if (found > 100) return; // limit
-    }
-  }
-
-  // Better implementation with tracking
+  // Correct recursive placement enumeration
   const placements = [];
   function place2(pos, ci, current) {
     if (placements.length > 50) return; // limit for speed
