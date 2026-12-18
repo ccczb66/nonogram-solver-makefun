@@ -1,1 +1,10 @@
-PLACEHOLDER
+{
+  "name": "nonogram-solver-makefun",
+  "version": "3.1.0",
+  "description": "Improved nonogram solver with correct recursive line solver for make.fun",
+  "main": "main.js",
+  "scripts": {
+    "start": "node main.js",
+    "test": "node test.js"
+  }
+}
