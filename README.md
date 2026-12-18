@@ -1,12 +1,14 @@
 # Nonogram Solver (Improved)
 
-Complete belief-propagation / DP + propagation + DFS nonogram solver for the make.fun bounty.
+Exact DP line solver + constraint propagation + limited DFS backtracking nonogram solver for the make.fun bounty.
 
 ## Improvements made
-- Completed the previously incomplete `main.ts` (was cut off after LineSolver).
-- Full constraint propagation using exact DP line solving for rows and columns.
-- Limited DFS backtracking with work budget to avoid timeouts.
-- Deterministic, always produces valid output format.
+- Exact dynamic programming line solver for efficient forced-cell detection.
+- Full constraint propagation over rows and columns.
+- Limited DFS backtracking with increased work budget (2M operations).
+- Smarter guessing: selects the most constrained unknown cell (lowest unknowns in its row + column).
+- Clue consistency check (total filled cells must match between rows and columns).
+- Deterministic behavior, always produces valid output format (falls back to empty grid if unsolved).
 - Better null-safety and verification.
 
 ## Usage
