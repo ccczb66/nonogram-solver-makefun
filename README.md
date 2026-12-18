@@ -1,15 +1,14 @@
-# Nonogram Solver (Improved)
+# Nonogram Solver (Improved v2)
 
-Exact DP line solver + constraint propagation + limited DFS backtracking nonogram solver for the make.fun bounty.
+Exact DP line solver + constraint propagation + limited DFS backtracking nonogram solver.
 
-## Improvements made
-- Exact dynamic programming line solver for efficient forced-cell detection.
-- Full constraint propagation over rows and columns.
-- Limited DFS backtracking with increased work budget (2M operations).
-- Smarter guessing: selects the most constrained unknown cell (lowest unknowns in its row + column).
-- Clue consistency check (total filled cells must match between rows and columns).
-- Deterministic behavior, always produces valid output format (falls back to empty grid if unsolved).
-- Better null-safety and verification.
+## Key Improvements in this version
+- Higher work budget (5M operations)
+- Tracks and returns the best partial solution (most filled cells) if full solve times out
+- Cleaner input parsing with better error handling
+- Minor DP optimizations and code cleanup
+- Always outputs pure #/. grid (unknowns treated as .)
+- Deterministic most-constrained-cell heuristic
 
 ## Usage
 ```bash
@@ -26,7 +25,7 @@ col1 clues
 ...
 colW clues
 ```
-(0 for empty line)
+(Use 0 or empty for empty line)
 
 Output: grid with # for filled, . for empty.
 
