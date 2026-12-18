@@ -1,7 +1,7 @@
 {
   "name": "nonogram-solver-makefun",
-  "version": "5.0.0",
-  "description": "Improved memoized DP + propagation nonogram solver for make.fun",
+  "version": "6.0.0",
+  "description": "Optimized memoized DP + propagation nonogram solver for make.fun",
   "main": "main.js",
   "scripts": {
     "start": "node main.js",

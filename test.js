@@ -26,6 +26,17 @@ const cases = [
 0
 0
 `
+  },
+  {
+    name: 'full',
+    input: `3 3
+3
+3
+3
+3
+3
+3
+`
   }
 ];
 
