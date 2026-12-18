@@ -1,9 +1,1 @@
-{
-  "name": "nonogram-solver-makefun",
-  "version": "2.0.0",
-  "description": "Improved belief-propagation style nonogram solver for make.fun",
-  "main": "main.ts",
-  "scripts": {
-    "start": "node main.ts"
-  }
-}
+PLACEHOLDER
