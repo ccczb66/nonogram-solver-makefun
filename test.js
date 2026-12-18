@@ -37,6 +37,19 @@ const cases = [
 3
 3
 `
+  },
+  {
+    name: 'simple',
+    input: `4 4
+1 1
+2
+2
+1 1
+1 1
+2
+2
+1 1
+`
   }
 ];
 
@@ -47,6 +60,7 @@ for (const c of cases) {
     const g = s.solve();
     const ok = verify(p, g);
     console.log(c.name + ':', ok ? 'PASS' : 'FAIL');
+    if (!ok) console.log(gridText(p, g));
   } catch (e) {
     console.log(c.name + ': ERROR ' + e.message);
   }

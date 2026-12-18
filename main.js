@@ -1,4 +1,4 @@
-// Nonogram Solver v7 - Fixed line solver correctness + dirty-queue propagation + improved heuristic
+// Improved Nonogram Solver v8 - DP-based line solver with forcing checks + optimized propagation
 const U = 0, F = 1, E = 2;
 
 function readPuzzle(text) {
@@ -56,72 +56,79 @@ function gridText(p, grid) {
   return lines.join('\n') + '\n';
 }
 
-// Correct line solver: explores all valid placements (with pruning), collects union of canFill/canEmpty
-// Memo removed to ensure side-effects (can*) are fully populated across all paths
-function solveLine(line, clue, out) {
+// Fast possibility check with memo
+function canPlace(line, clue) {
   const L = line.length;
   const k = clue.length;
-  if (k === 0) {
-    for (let i = 0; i < L; i++) {
-      if (line[i] === F) return false;
-      out[i] = E;
-    }
-    return true;
-  }
+  const memo = new Map();
 
-  const canFill = new Uint8Array(L);
-  const canEmpty = new Uint8Array(L);
-
-  const minAfter = new Array(k + 1);
-  minAfter[k] = 0;
-  for (let i = k - 1; i >= 0; i--) {
-    minAfter[i] = clue[i] + (i < k - 1 ? 1 + minAfter[i + 1] : 0);
-  }
+  function key(pos, ci) { return pos * (k + 1) + ci; }
 
   function place(pos, ci) {
     if (pos > L) return false;
+    const ky = key(pos, ci);
+    if (memo.has(ky)) return memo.get(ky);
+
+    let res = false;
     if (ci === k) {
-      let ok = true;
+      res = true;
       for (let i = pos; i < L; i++) {
-        if (line[i] === F) { ok = false; break; }
+        if (line[i] === F) { res = false; break; }
       }
-      if (ok) {
-        for (let i = pos; i < L; i++) canEmpty[i] = 1;
-      }
-      return ok;
-    }
-    let possible = false;
-    const len = clue[ci];
-    const after = minAfter[ci + 1];
-    const maxStart = L - len - after;
-    for (let s = pos; s <= maxStart; s++) {
-      let good = true;
-      for (let i = pos; i < s; i++) {
-        if (line[i] === F) { good = false; break; }
-      }
-      if (!good) break;
-      for (let i = s; i < s + len; i++) {
-        if (line[i] === E) { good = false; break; }
-      }
-      if (!good) continue;
-      const nextPos = s + len;
-      if (nextPos < L && line[nextPos] === F) continue;
-      const nextCallPos = nextPos < L ? nextPos + 1 : nextPos;
-      if (place(nextCallPos, ci + 1)) {
-        possible = true;
-        for (let i = pos; i < s; i++) canEmpty[i] = 1;
-        for (let i = s; i < s + len; i++) canFill[i] = 1;
-        if (nextPos < L) canEmpty[nextPos] = 1;
+    } else {
+      const len = clue[ci];
+      // min space after this block
+      let minAfter = 0;
+      for (let j = ci + 1; j < k; j++) minAfter += clue[j] + 1;
+      const maxStart = L - len - minAfter;
+      for (let s = pos; s <= maxStart; s++) {
+        let good = true;
+        for (let i = pos; i < s; i++) {
+          if (line[i] === F) { good = false; break; }
+        }
+        if (!good) break;
+        for (let i = s; i < s + len; i++) {
+          if (line[i] === E) { good = false; break; }
+        }
+        if (!good) continue;
+        const nextPos = s + len;
+        if (nextPos < L && line[nextPos] === F) continue;
+        const nextCall = nextPos < L ? nextPos + 1 : nextPos;
+        if (place(nextCall, ci + 1)) {
+          res = true;
+          break;
+        }
       }
     }
-    return possible;
+    memo.set(ky, res);
+    return res;
   }
 
-  if (!place(0, 0)) return false;
+  return place(0, 0);
+}
 
+// Improved line solver: force cells by checking possibility of F and E
+function solveLine(line, clue, out) {
+  const L = line.length;
+  if (!canPlace(line, clue)) return false;
+
+  // Copy for trials
+  const trial = new Uint8Array(L);
   for (let i = 0; i < L; i++) {
-    if (canFill[i] && !canEmpty[i]) out[i] = F;
-    else if (!canFill[i] && canEmpty[i]) out[i] = E;
+    if (line[i] !== U) {
+      out[i] = line[i];
+      continue;
+    }
+    // Try force F
+    trial.set(line);
+    trial[i] = F;
+    const canF = canPlace(trial, clue);
+    // Try force E
+    trial.set(line);
+    trial[i] = E;
+    const canE = canPlace(trial, clue);
+    if (canF && !canE) out[i] = F;
+    else if (!canF && canE) out[i] = E;
     else out[i] = U;
   }
   return true;
@@ -132,13 +139,12 @@ class NonogramSolver {
     this.p = puzzle;
     const { width: W, height: H } = puzzle;
     this.grid = new Uint8Array(W * H).fill(U);
-    this.maxWork = 50_000_000;
+    this.maxWork = 100_000_000;
     this.work = 0;
     this.bestGrid = null;
     this.bestFilled = -1;
   }
 
-  // Dirty-queue propagation for efficiency
   propagate() {
     const { width: W, height: H, rows, cols } = this.p;
     const grid = this.grid;
@@ -150,7 +156,6 @@ class NonogramSolver {
     while ((dirtyRows.size > 0 || dirtyCols.size > 0) && this.work < this.maxWork) {
       this.work += dirtyRows.size + dirtyCols.size;
 
-      // Process rows
       for (const y of Array.from(dirtyRows)) {
         dirtyRows.delete(y);
         const line = new Uint8Array(W);
@@ -167,7 +172,6 @@ class NonogramSolver {
         }
       }
 
-      // Process cols
       for (const x of Array.from(dirtyCols)) {
         dirtyCols.delete(x);
         const line = new Uint8Array(H);
@@ -211,7 +215,6 @@ class NonogramSolver {
         let rowU = 0, colU = 0;
         for (let xx = 0; xx < W; xx++) if (grid[y * W + xx] === U) rowU++;
         for (let yy = 0; yy < H; yy++) if (grid[yy * W + x] === U) colU++;
-        // Prefer cells in tighter lines, and break ties by preferring earlier
         const score = rowU * colU * 1000 + y * W + x;
         if (score < bestScore) {
           bestScore = score;
@@ -230,7 +233,6 @@ class NonogramSolver {
     const pos = this.findBestGuess();
     if (pos === -1) return verify(this.p, this.grid);
     this.work += 1;
-    // Try filled first (often better for nonograms)
     for (const val of [F, E]) {
       this.grid[pos] = val;
       if (this.dfs()) return true;

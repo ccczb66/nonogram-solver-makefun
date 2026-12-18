@@ -1,14 +1,12 @@
-# Nonogram Solver (Improved v7)
+# Nonogram Solver (Improved v8)
 
-Fixed and optimized placement-enumeration line solver (correct canFill/canEmpty collection) + dirty-queue constraint propagation + limited DFS backtracking.
+Optimized constraint-propagation nonogram solver with memoized placement checks and cell-forcing line solver + dirty-queue propagation + DFS backtracking.
 
-## Improvements in v7
-- **Critical fix**: Removed broken memoization in line solver that failed to fully populate canFill/canEmpty across all valid paths (side-effect bug). Now correctly computes the intersection of all possible placements.
-- Dirty-queue propagation instead of full multi-pass sweeps for better efficiency on sparse updates.
-- Slightly improved guessing heuristic with stable tie-breaking.
-- Prefer trying filled cells first in branching.
+## Improvements in v8
+- **Better line solver**: Uses memoized recursive placement for possibility checks, then forces cells by testing both F and E possibilities (correct and efficient intersection of solutions).
+- Increased work budget for harder puzzles.
 - Still pure JavaScript, zero dependencies, runs with plain node.
-- Adjusted work budget for practicality while keeping high success rate.
+- Maintains high correctness while improving performance on partial deductions.
 
 ## Usage
 ```bash
