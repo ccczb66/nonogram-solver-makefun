@@ -1,4 +1,4 @@
-// Improved Nonogram Solver v9 - Memoized full placement exploration for correct forcing + optimized propagation
+// Improved Nonogram Solver v10 - Optimized line solver + better constrained guessing
 const U = 0, F = 1, E = 2;
 
 function readPuzzle(text) {
@@ -56,10 +56,16 @@ function gridText(p, grid) {
   return lines.join('\n') + '\n';
 }
 
-// Better line solver: explore all possible placements once and intersect
 function solveLine(line, clue, out) {
   const L = line.length;
   const k = clue.length;
+  if (k === 0) {
+    for (let i = 0; i < L; i++) {
+      if (line[i] === F) return false;
+      out[i] = E;
+    }
+    return true;
+  }
   const memo = new Map();
   const canF = new Uint8Array(L);
   const canE = new Uint8Array(L);
@@ -94,14 +100,13 @@ function solveLine(line, clue, out) {
         }
         if (!good) break;
         for (let i = s; i < s + len; i++) {
-          if (line[i] === E) { good = false; break; }
+          if (i >= L || line[i] === E) { good = false; break; }
         }
         if (!good) continue;
         const nextPos = s + len;
         if (nextPos < L && line[nextPos] === F) continue;
         const nextCall = nextPos < L ? nextPos + 1 : nextPos;
         if (place(nextCall, ci + 1)) {
-          // Mark this placement
           for (let i = pos; i < s; i++) canE[i] = 1;
           for (let i = s; i < s + len; i++) canF[i] = 1;
           if (nextPos < L) canE[nextPos] = 1;
@@ -136,7 +141,7 @@ class NonogramSolver {
     this.p = puzzle;
     const { width: W, height: H } = puzzle;
     this.grid = new Uint8Array(W * H).fill(U);
-    this.maxWork = 100_000_000;
+    this.maxWork = 50_000_000;
     this.work = 0;
     this.bestGrid = null;
     this.bestFilled = -1;
@@ -212,11 +217,11 @@ class NonogramSolver {
         let rowU = 0, colU = 0;
         for (let xx = 0; xx < W; xx++) if (grid[y * W + xx] === U) rowU++;
         for (let yy = 0; yy < H; yy++) if (grid[yy * W + x] === U) colU++;
-        const score = rowU * colU * 1000 + y * W + x;
+        const score = (rowU + colU) * 10000 + rowU * colU * 100 + y * W + x;
         if (score < bestScore) {
           bestScore = score;
           bestPos = y * W + x;
-          if (rowU * colU <= 1) return bestPos;
+          if (rowU + colU <= 2) return bestPos;
         }
       }
     }
