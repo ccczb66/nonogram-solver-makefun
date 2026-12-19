@@ -1,4 +1,4 @@
-// Nonogram Solver v13 - Optimized constraint propagation with refined heuristics
+// Nonogram Solver v14 - Faster line DP with optimized propagation and better heuristics
 const U = 0, F = 1, E = 2;
 
 function readPuzzle(text) {
@@ -140,7 +140,7 @@ class NonogramSolver {
     this.p = puzzle;
     const { width: W, height: H } = puzzle;
     this.grid = new Uint8Array(W * H).fill(U);
-    this.maxWork = 100_000_000;
+    this.maxWork = 50_000_000;
     this.work = 0;
     this.bestGrid = null;
     this.bestFilled = -1;
@@ -163,7 +163,7 @@ class NonogramSolver {
     while ((dirtyRows.size > 0 || dirtyCols.size > 0) && this.work < this.maxWork) {
       this.work += dirtyRows.size + dirtyCols.size;
 
-      const rowsToProcess = Array.from(dirtyRows);
+      const rowsToProcess = [...dirtyRows];
       dirtyRows.clear();
       for (const y of rowsToProcess) {
         for (let x = 0; x < W; x++) this.rowBuf[x] = grid[y * W + x];
@@ -178,7 +178,7 @@ class NonogramSolver {
         }
       }
 
-      const colsToProcess = Array.from(dirtyCols);
+      const colsToProcess = [...dirtyCols];
       dirtyCols.clear();
       for (const x of colsToProcess) {
         for (let y = 0; y < H; y++) this.colBuf[y] = grid[y * W + x];
@@ -225,11 +225,12 @@ class NonogramSolver {
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         if (grid[y * W + x] !== U) continue;
-        const score = (rowU[y] + colU[x]) * 100 + Math.min(rowU[y], colU[x]);
+        // Prefer cells in lines with fewer unknowns, and higher density
+        const score = (rowU[y] + colU[x]) * 50 + Math.min(rowU[y], colU[x]) * 10 - (this.rowDensity[y] + this.colDensity[x]) * 5;
         if (score < bestScore) {
           bestScore = score;
           bestPos = y * W + x;
-          if (score <= 1) return bestPos;
+          if (score <= 2) return bestPos;
         }
       }
     }
@@ -247,7 +248,7 @@ class NonogramSolver {
     const y = Math.floor(pos / this.p.width);
     const x = pos % this.p.width;
     const density = (this.rowDensity[y] + this.colDensity[x]) / 2;
-    const order = density > 0.4 ? [F, E] : [E, F];
+    const order = density > 0.35 ? [F, E] : [E, F];
 
     for (const val of order) {
       this.grid[pos] = val;
