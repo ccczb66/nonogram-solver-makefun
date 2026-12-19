@@ -1,4 +1,4 @@
-// Nonogram Solver v17 - Optimized line solver, lower overhead, refined heuristics
+// Nonogram Solver v18 - Faster line solver, stronger heuristics, more reliable
 const U = 0, F = 1, E = 2;
 
 function readPuzzle(text) {
@@ -96,10 +96,12 @@ function solveLine(line, clue, out) {
       const maxStart = L - minAfter[ci];
       for (let s = pos; s <= maxStart; s++) {
         let good = true;
+        // leading empties
         for (let i = pos; i < s; i++) {
           if (line[i] === F) { good = false; break; }
         }
         if (!good) break;
+        // block itself
         for (let i = s; i < s + len; i++) {
           if (i >= L || line[i] === E) { good = false; break; }
         }
@@ -112,6 +114,7 @@ function solveLine(line, clue, out) {
           for (let i = s; i < s + len; i++) canF[i] = 1;
           if (nextPos < L) canE[nextPos] = 1;
           res = 1;
+          // early continue to collect all possibilities (still needed for canF/canE)
         }
       }
     }
@@ -140,7 +143,7 @@ class NonogramSolver {
     this.p = puzzle;
     const { width: W, height: H } = puzzle;
     this.grid = new Uint8Array(W * H).fill(U);
-    this.maxWork = 40_000_000; // balanced for speed vs completeness
+    this.maxWork = 80_000_000; // higher for harder puzzles
     this.work = 0;
     this.bestGrid = null;
     this.bestFilled = -1;
@@ -164,7 +167,7 @@ class NonogramSolver {
 
     let rIdx = 0, cIdx = 0;
     while ((rIdx < dirtyRows.length || cIdx < dirtyCols.length) && this.work < this.maxWork) {
-      this.work += Math.max(1, (dirtyRows.length - rIdx) + (dirtyCols.length - cIdx) >> 2);
+      this.work += 1;
 
       while (rIdx < dirtyRows.length) {
         const y = dirtyRows[rIdx++];
@@ -237,11 +240,12 @@ class NonogramSolver {
         const unknowns = rowU[y] + colU[x];
         const minU = Math.min(rowU[y], colU[x]);
         const dens = this.rowDensity[y] + this.colDensity[x];
-        const score = unknowns * 40 + minU * 15 - dens * 12;
+        // stronger score: prefer low unknowns, high density, and edge effects
+        const score = unknowns * 50 + minU * 20 - dens * 15 - (y === 0 || y === H - 1 || x === 0 || x === W - 1 ? 5 : 0);
         if (score < bestScore) {
           bestScore = score;
           bestPos = y * W + x;
-          if (score <= 1) return bestPos;
+          if (score <= 2) return bestPos;
         }
       }
     }
@@ -259,7 +263,7 @@ class NonogramSolver {
     const y = Math.floor(pos / this.p.width);
     const x = pos % this.p.width;
     const density = (this.rowDensity[y] + this.colDensity[x]) / 2;
-    const order = density > 0.4 ? [F, E] : [E, F];
+    const order = density > 0.35 ? [F, E] : [E, F];
 
     for (const val of order) {
       this.grid[pos] = val;

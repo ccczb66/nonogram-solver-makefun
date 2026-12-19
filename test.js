@@ -70,11 +70,13 @@ const cases = [
 
 for (const c of cases) {
   try {
+    const start = Date.now();
     const p = readPuzzle(c.input);
     const s = new NonogramSolver(p);
     const g = s.solve();
     const ok = verify(p, g);
-    console.log(c.name + ':', ok ? 'PASS' : 'FAIL');
+    const ms = Date.now() - start;
+    console.log(c.name + ':', ok ? 'PASS' : 'FAIL', `(${ms}ms)`);
     if (!ok) console.log(gridText(p, g));
   } catch (e) {
     console.log(c.name + ': ERROR ' + e.message);
