@@ -1,11 +1,11 @@
-# Nonogram Solver (Improved v8)
+# Nonogram Solver (Improved v9)
 
-Optimized constraint-propagation nonogram solver with memoized placement checks and cell-forcing line solver + dirty-queue propagation + DFS backtracking.
+Optimized constraint-propagation nonogram solver with single-pass memoized placement exploration for cell-forcing + dirty-queue propagation + DFS backtracking.
 
-## Improvements in v8
-- **Better line solver**: Uses memoized recursive placement for possibility checks, then forces cells by testing both F and E possibilities (correct and efficient intersection of solutions).
-- Increased work budget for harder puzzles.
-- Still pure JavaScript, zero dependencies, runs with plain node.
+## Improvements in v9
+- **Faster line solver**: Explores all valid block placements in one memoized DFS pass and intersects possibilities (can be filled / can be empty) instead of testing each unknown cell separately. Significantly reduces redundant work.
+- Correct forcing of cells that must be filled or empty across all solutions.
+- Pure JavaScript, zero dependencies, runs with plain node.
 - Maintains high correctness while improving performance on partial deductions.
 
 ## Usage

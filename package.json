@@ -1,7 +1,7 @@
 {
   "name": "nonogram-solver-makefun",
-  "version": "8.0.0",
-  "description": "Memoized forcing line solver + dirty-queue propagation nonogram solver for make.fun",
+  "version": "9.0.0",
+  "description": "Single-pass memoized placement exploration line solver + dirty-queue propagation nonogram solver for make.fun",
   "main": "main.js",
   "scripts": {
     "start": "node main.js",

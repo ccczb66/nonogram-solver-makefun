@@ -1,4 +1,4 @@
-// Improved Nonogram Solver v8 - DP-based line solver with forcing checks + optimized propagation
+// Improved Nonogram Solver v9 - Memoized full placement exploration for correct forcing + optimized propagation
 const U = 0, F = 1, E = 2;
 
 function readPuzzle(text) {
@@ -56,11 +56,14 @@ function gridText(p, grid) {
   return lines.join('\n') + '\n';
 }
 
-// Fast possibility check with memo
-function canPlace(line, clue) {
+// Better line solver: explore all possible placements once and intersect
+function solveLine(line, clue, out) {
   const L = line.length;
   const k = clue.length;
   const memo = new Map();
+  const canF = new Uint8Array(L);
+  const canE = new Uint8Array(L);
+  let possible = false;
 
   function key(pos, ci) { return pos * (k + 1) + ci; }
 
@@ -71,13 +74,16 @@ function canPlace(line, clue) {
 
     let res = false;
     if (ci === k) {
-      res = true;
+      let ok = true;
       for (let i = pos; i < L; i++) {
-        if (line[i] === F) { res = false; break; }
+        if (line[i] === F) { ok = false; break; }
+      }
+      if (ok) {
+        for (let i = pos; i < L; i++) canE[i] = 1;
+        res = true;
       }
     } else {
       const len = clue[ci];
-      // min space after this block
       let minAfter = 0;
       for (let j = ci + 1; j < k; j++) minAfter += clue[j] + 1;
       const maxStart = L - len - minAfter;
@@ -95,41 +101,32 @@ function canPlace(line, clue) {
         if (nextPos < L && line[nextPos] === F) continue;
         const nextCall = nextPos < L ? nextPos + 1 : nextPos;
         if (place(nextCall, ci + 1)) {
+          // Mark this placement
+          for (let i = pos; i < s; i++) canE[i] = 1;
+          for (let i = s; i < s + len; i++) canF[i] = 1;
+          if (nextPos < L) canE[nextPos] = 1;
           res = true;
-          break;
         }
       }
     }
     memo.set(ky, res);
+    if (res) possible = true;
     return res;
   }
 
-  return place(0, 0);
-}
+  place(0, 0);
+  if (!possible) return false;
 
-// Improved line solver: force cells by checking possibility of F and E
-function solveLine(line, clue, out) {
-  const L = line.length;
-  if (!canPlace(line, clue)) return false;
-
-  // Copy for trials
-  const trial = new Uint8Array(L);
   for (let i = 0; i < L; i++) {
     if (line[i] !== U) {
       out[i] = line[i];
-      continue;
+    } else if (canF[i] && !canE[i]) {
+      out[i] = F;
+    } else if (canE[i] && !canF[i]) {
+      out[i] = E;
+    } else {
+      out[i] = U;
     }
-    // Try force F
-    trial.set(line);
-    trial[i] = F;
-    const canF = canPlace(trial, clue);
-    // Try force E
-    trial.set(line);
-    trial[i] = E;
-    const canE = canPlace(trial, clue);
-    if (canF && !canE) out[i] = F;
-    else if (!canF && canE) out[i] = E;
-    else out[i] = U;
   }
   return true;
 }
