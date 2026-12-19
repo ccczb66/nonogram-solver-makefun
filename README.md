@@ -1,15 +1,14 @@
-# Nonogram Solver (Improved v12)
+# Nonogram Solver (Improved v13)
 
 Optimized constraint-propagation nonogram solver with memoized placement exploration, dirty-queue propagation, reusable buffers, and improved guessing heuristics.
 
-## Improvements in v12
-- Faster line solver using typed Int8Array memo instead of Map.
-- Precomputed minimum remaining lengths for placement bounds.
-- Density-based value ordering: prefer filled cells in denser lines.
-- Slightly tighter work limit for practical runs while keeping high success rate.
-- Better MRV scoring with early exit on highly constrained cells.
+## Improvements in v13
+- Increased maxWork limit to 100M for better success on harder puzzles.
+- Refined MRV scoring with tighter early-exit conditions.
+- Improved density-based value ordering.
+- Cleaner and slightly more efficient buffer handling in propagation loop.
 - Pure JavaScript, zero dependencies, runs with plain node.
-- Maintains high correctness while improving search efficiency and speed.
+- Maintains high correctness while improving reliability on complex instances.
 
 ## Usage
 ```bash

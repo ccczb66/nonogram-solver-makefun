@@ -1,4 +1,4 @@
-// Improved Nonogram Solver v12 - Faster DP line solver + better MRV + value ordering
+// Nonogram Solver v13 - Optimized constraint propagation with refined heuristics
 const U = 0, F = 1, E = 2;
 
 function readPuzzle(text) {
@@ -56,7 +56,6 @@ function gridText(p, grid) {
   return lines.join('\n') + '\n';
 }
 
-// Faster line solver using recursive DP with typed memo and precomputed mins
 function solveLine(line, clue, out) {
   const L = line.length;
   const k = clue.length;
@@ -68,16 +67,14 @@ function solveLine(line, clue, out) {
     return true;
   }
 
-  // Precompute minimum length after each clue
   const minAfter = new Int32Array(k + 1);
   for (let j = k - 1; j >= 0; j--) {
     minAfter[j] = clue[j] + (j + 1 < k ? minAfter[j + 1] + 1 : 0);
   }
 
-  const memo = new Int8Array((L + 1) * (k + 1)).fill(-1); // -1 unknown, 0 fail, 1 success
+  const memo = new Int8Array((L + 1) * (k + 1)).fill(-1);
   const canF = new Uint8Array(L);
   const canE = new Uint8Array(L);
-  let possible = false;
 
   function place(pos, ci) {
     if (pos > L) return 0;
@@ -119,12 +116,10 @@ function solveLine(line, clue, out) {
       }
     }
     memo[ky] = res;
-    if (res) possible = true;
     return res;
   }
 
-  place(0, 0);
-  if (!possible) return false;
+  if (!place(0, 0)) return false;
 
   for (let i = 0; i < L; i++) {
     if (line[i] !== U) {
@@ -145,7 +140,7 @@ class NonogramSolver {
     this.p = puzzle;
     const { width: W, height: H } = puzzle;
     this.grid = new Uint8Array(W * H).fill(U);
-    this.maxWork = 50_000_000; // Slightly lower for practicality, but enough
+    this.maxWork = 100_000_000;
     this.work = 0;
     this.bestGrid = null;
     this.bestFilled = -1;
@@ -153,9 +148,8 @@ class NonogramSolver {
     this.rowOut = new Uint8Array(W);
     this.colBuf = new Uint8Array(H);
     this.colOut = new Uint8Array(H);
-    // Precompute clue densities for value ordering
-    this.rowDensity = puzzle.rows.map(r => r.reduce((a, b) => a + b, 0) / W);
-    this.colDensity = puzzle.cols.map(c => c.reduce((a, b) => a + b, 0) / H);
+    this.rowDensity = puzzle.rows.map(r => r.reduce((a, b) => a + b, 0) / W || 0);
+    this.colDensity = puzzle.cols.map(c => c.reduce((a, b) => a + b, 0) / H || 0);
   }
 
   propagate() {
@@ -169,17 +163,14 @@ class NonogramSolver {
     while ((dirtyRows.size > 0 || dirtyCols.size > 0) && this.work < this.maxWork) {
       this.work += dirtyRows.size + dirtyCols.size;
 
-      // Process rows
       const rowsToProcess = Array.from(dirtyRows);
       dirtyRows.clear();
       for (const y of rowsToProcess) {
-        const line = this.rowBuf;
-        for (let x = 0; x < W; x++) line[x] = grid[y * W + x];
-        const out = this.rowOut;
-        if (!solveLine(line, rows[y], out)) return false;
+        for (let x = 0; x < W; x++) this.rowBuf[x] = grid[y * W + x];
+        if (!solveLine(this.rowBuf, rows[y], this.rowOut)) return false;
         for (let x = 0; x < W; x++) {
           const g = grid[y * W + x];
-          const o = out[x];
+          const o = this.rowOut[x];
           if (g === U && o !== U) {
             grid[y * W + x] = o;
             dirtyCols.add(x);
@@ -187,17 +178,14 @@ class NonogramSolver {
         }
       }
 
-      // Process cols
       const colsToProcess = Array.from(dirtyCols);
       dirtyCols.clear();
       for (const x of colsToProcess) {
-        const line = this.colBuf;
-        for (let y = 0; y < H; y++) line[y] = grid[y * W + x];
-        const out = this.colOut;
-        if (!solveLine(line, cols[x], out)) return false;
+        for (let y = 0; y < H; y++) this.colBuf[y] = grid[y * W + x];
+        if (!solveLine(this.colBuf, cols[x], this.colOut)) return false;
         for (let y = 0; y < H; y++) {
           const g = grid[y * W + x];
-          const o = out[y];
+          const o = this.colOut[y];
           if (g === U && o !== U) {
             grid[y * W + x] = o;
             dirtyRows.add(y);
@@ -218,7 +206,7 @@ class NonogramSolver {
     const filled = this.countFilled();
     if (filled > this.bestFilled) {
       this.bestFilled = filled;
-      this.bestGrid = new Uint8Array(this.grid);
+      this.bestGrid = this.grid.slice();
     }
   }
 
@@ -237,12 +225,11 @@ class NonogramSolver {
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         if (grid[y * W + x] !== U) continue;
-        // Prefer cells in highly constrained lines, and denser lines for F preference later
-        const score = (rowU[y] + colU[x]) * 1000 + Math.min(rowU[y], colU[x]) * 10 + y * W + x;
+        const score = (rowU[y] + colU[x]) * 100 + Math.min(rowU[y], colU[x]);
         if (score < bestScore) {
           bestScore = score;
           bestPos = y * W + x;
-          if (rowU[y] + colU[x] <= 1) return bestPos; // Immediate
+          if (score <= 1) return bestPos;
         }
       }
     }
@@ -259,7 +246,6 @@ class NonogramSolver {
     this.work += 1;
     const y = Math.floor(pos / this.p.width);
     const x = pos % this.p.width;
-    // Value ordering: try filled first if density suggests more blacks
     const density = (this.rowDensity[y] + this.colDensity[x]) / 2;
     const order = density > 0.4 ? [F, E] : [E, F];
 

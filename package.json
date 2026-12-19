@@ -1,7 +1,7 @@
 {
   "name": "nonogram-solver-makefun",
-  "version": "12.0.0",
-  "description": "Optimized memoized line solver + constrained guessing nonogram solver for make.fun (v12: faster DP memo + density-based value ordering)",
+  "version": "13.0.0",
+  "description": "Optimized memoized line solver + constrained guessing nonogram solver for make.fun (v13: higher work limit + refined MRV + density ordering)",
   "main": "main.js",
   "scripts": {
     "start": "node main.js",
