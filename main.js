@@ -1,4 +1,4 @@
-// Improved Nonogram Solver v10 - Optimized line solver + better constrained guessing
+// Improved Nonogram Solver v11 - Optimized buffers + better heuristics
 const U = 0, F = 1, E = 2;
 
 function readPuzzle(text) {
@@ -141,10 +141,15 @@ class NonogramSolver {
     this.p = puzzle;
     const { width: W, height: H } = puzzle;
     this.grid = new Uint8Array(W * H).fill(U);
-    this.maxWork = 50_000_000;
+    this.maxWork = 100_000_000;
     this.work = 0;
     this.bestGrid = null;
     this.bestFilled = -1;
+    // Reusable buffers for speed
+    this.rowBuf = new Uint8Array(W);
+    this.rowOut = new Uint8Array(W);
+    this.colBuf = new Uint8Array(H);
+    this.colOut = new Uint8Array(H);
   }
 
   propagate() {
@@ -160,9 +165,9 @@ class NonogramSolver {
 
       for (const y of Array.from(dirtyRows)) {
         dirtyRows.delete(y);
-        const line = new Uint8Array(W);
+        const line = this.rowBuf;
         for (let x = 0; x < W; x++) line[x] = grid[y * W + x];
-        const out = new Uint8Array(W);
+        const out = this.rowOut;
         if (!solveLine(line, rows[y], out)) return false;
         for (let x = 0; x < W; x++) {
           const g = grid[y * W + x];
@@ -176,9 +181,9 @@ class NonogramSolver {
 
       for (const x of Array.from(dirtyCols)) {
         dirtyCols.delete(x);
-        const line = new Uint8Array(H);
+        const line = this.colBuf;
         for (let y = 0; y < H; y++) line[y] = grid[y * W + x];
-        const out = new Uint8Array(H);
+        const out = this.colOut;
         if (!solveLine(line, cols[x], out)) return false;
         for (let y = 0; y < H; y++) {
           const g = grid[y * W + x];
@@ -211,17 +216,23 @@ class NonogramSolver {
     const { width: W, height: H } = this.p;
     const grid = this.grid;
     let bestPos = -1, bestScore = Infinity;
+    // Precompute unknown counts per row/col for speed
+    const rowU = new Int32Array(H);
+    const colU = new Int32Array(W);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) if (grid[y * W + x] === U) rowU[y]++;
+    }
+    for (let x = 0; x < W; x++) {
+      for (let y = 0; y < H; y++) if (grid[y * W + x] === U) colU[x]++;
+    }
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         if (grid[y * W + x] !== U) continue;
-        let rowU = 0, colU = 0;
-        for (let xx = 0; xx < W; xx++) if (grid[y * W + xx] === U) rowU++;
-        for (let yy = 0; yy < H; yy++) if (grid[yy * W + x] === U) colU++;
-        const score = (rowU + colU) * 10000 + rowU * colU * 100 + y * W + x;
+        const score = (rowU[y] + colU[x]) * 10000 + Math.min(rowU[y], colU[x]) * 100 + y * W + x;
         if (score < bestScore) {
           bestScore = score;
           bestPos = y * W + x;
-          if (rowU + colU <= 2) return bestPos;
+          if (rowU[y] + colU[x] <= 2) return bestPos;
         }
       }
     }
