@@ -1,12 +1,12 @@
-# Nonogram Solver (Improved v26)
+# Nonogram Solver (Improved v27)
 
-Optimized constraint-propagation nonogram solver with fixed memoized line solver, dirty-queue propagation, stronger 1-ply probing with state snapshots, refined MRV heuristics, and higher adaptive work limits.
+Optimized constraint-propagation nonogram solver with fixed memoized line solver, selective probing with state snapshots, refined MRV heuristics, and higher adaptive work limits.
 
-## Improvements in v26
-- Stronger probing: uses full grid snapshots to correctly test both fill/empty and force determined cells.
-- Higher work limits and iteration caps for harder puzzles.
-- Tuned MRV/density/complexity/edge heuristics further for reliability.
-- Maintains pure JavaScript, zero dependencies, high correctness and speed on standard puzzles.
+## Improvements in v27
+- More selective probing: limited to fewer unknowns and caps forced cells per probe call for better performance on medium-hard puzzles.
+- Increased work limits and iteration caps for reliability.
+- Slightly tuned MRV/density/complexity/edge heuristics.
+- Continues pure JavaScript, zero dependencies, high correctness and speed on standard puzzles.
 
 ## Usage
 ```bash
