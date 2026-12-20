@@ -1,12 +1,14 @@
-# Nonogram Solver (Improved v27)
+# Nonogram Solver (Improved v28)
 
-Optimized constraint-propagation nonogram solver with fixed memoized line solver, selective probing with state snapshots, refined MRV heuristics, and higher adaptive work limits.
+Optimized constraint-propagation nonogram solver with fixed memoized line solver (iterative collection), iterative selective probing with state snapshots, refined MRV heuristics, and higher adaptive work limits. Fixed stack overflow issues from recursive probing.
 
-## Improvements in v27
-- More selective probing: limited to fewer unknowns and caps forced cells per probe call for better performance on medium-hard puzzles.
-- Increased work limits and iteration caps for reliability.
-- Slightly tuned MRV/density/complexity/edge heuristics.
+## Improvements in v28
+- Fixed Maximum call stack size exceeded by making probing iterative and collection in line solver stack-based.
+- Increased work limits and iteration caps for reliability on harder puzzles.
+- Slightly tuned MRV/density/complexity/edge heuristics and guessing order.
+- Added depth limit in DFS for safety.
 - Continues pure JavaScript, zero dependencies, high correctness and speed on standard puzzles.
+- Better input validation (size limits).
 
 ## Usage
 ```bash
