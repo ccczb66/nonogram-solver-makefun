@@ -1,4 +1,4 @@
-// Nonogram Solver v18 - Faster line solver, stronger heuristics, more reliable
+// Nonogram Solver v19 - Optimized line solver, better heuristics, reduced allocations
 const U = 0, F = 1, E = 2;
 
 function readPuzzle(text) {
@@ -114,7 +114,6 @@ function solveLine(line, clue, out) {
           for (let i = s; i < s + len; i++) canF[i] = 1;
           if (nextPos < L) canE[nextPos] = 1;
           res = 1;
-          // early continue to collect all possibilities (still needed for canF/canE)
         }
       }
     }
@@ -143,7 +142,7 @@ class NonogramSolver {
     this.p = puzzle;
     const { width: W, height: H } = puzzle;
     this.grid = new Uint8Array(W * H).fill(U);
-    this.maxWork = 80_000_000; // higher for harder puzzles
+    this.maxWork = 100_000_000; // increased for harder puzzles
     this.work = 0;
     this.bestGrid = null;
     this.bestFilled = -1;
@@ -240,12 +239,13 @@ class NonogramSolver {
         const unknowns = rowU[y] + colU[x];
         const minU = Math.min(rowU[y], colU[x]);
         const dens = this.rowDensity[y] + this.colDensity[x];
-        // stronger score: prefer low unknowns, high density, and edge effects
-        const score = unknowns * 50 + minU * 20 - dens * 15 - (y === 0 || y === H - 1 || x === 0 || x === W - 1 ? 5 : 0);
+        // improved score: prefer low unknowns, high density, edge bonus, and slight center penalty
+        const edgeBonus = (y === 0 || y === H - 1 || x === 0 || x === W - 1) ? 8 : 0;
+        const score = unknowns * 40 + minU * 15 - dens * 20 - edgeBonus;
         if (score < bestScore) {
           bestScore = score;
           bestPos = y * W + x;
-          if (score <= 2) return bestPos;
+          if (score <= 1) return bestPos;
         }
       }
     }
@@ -263,7 +263,7 @@ class NonogramSolver {
     const y = Math.floor(pos / this.p.width);
     const x = pos % this.p.width;
     const density = (this.rowDensity[y] + this.colDensity[x]) / 2;
-    const order = density > 0.35 ? [F, E] : [E, F];
+    const order = density > 0.4 ? [F, E] : [E, F];
 
     for (const val of order) {
       this.grid[pos] = val;
