@@ -1,13 +1,12 @@
-# Nonogram Solver (Improved v24)
+# Nonogram Solver (Improved v25)
 
-Optimized constraint-propagation nonogram solver with fixed memoized line solver (correct possibility union via two-pass existence+collection), dirty-queue propagation, 1-ply probing/shaving, refined MRV heuristics, and adaptive work limits.
+Optimized constraint-propagation nonogram solver with fixed memoized line solver, dirty-queue propagation, 1-ply probing, refined MRV heuristics, and adaptive work limits.
 
-## Improvements in v24
-- **Critical fix**: Corrected line solver to properly union all possible placements (memoization only for existence check; separate collection pass). Previously, cache hits skipped marking canF/canE, leading to incorrect deductions and failed puzzles (e.g. heart-ish).
-- Enhanced 1-ply probing with better cell ordering.
-- Tuned MRV/density/complexity/edge heuristics and work limits.
-- Higher iteration limits and more robust best-solution tracking.
-- Maintains pure JavaScript, zero dependencies, high correctness and speed.
+## Improvements in v25
+- Prefer fully verified solutions when updating the best grid.
+- Tuned MRV/density/complexity/edge heuristics and lower work limits for better reliability.
+- Limited probing to smaller unknown sets to avoid excessive recursion.
+- Maintains pure JavaScript, zero dependencies, high correctness and speed on standard puzzles.
 
 ## Usage
 ```bash
