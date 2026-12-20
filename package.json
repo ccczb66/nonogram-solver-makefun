@@ -1,7 +1,7 @@
 {
   "name": "nonogram-solver-makefun",
-  "version": "20.0.0",
-  "description": "Optimized memoized line solver + constrained guessing nonogram solver for make.fun (v20: smarter heuristics with complexity, balanced work limit, better pruning)",
+  "version": "21.0.0",
+  "description": "Optimized memoized line solver + constrained guessing nonogram solver for make.fun (v21: higher work limit, tuned heuristics, better reliability)",
   "main": "main.js",
   "scripts": {
     "start": "node main.js",
