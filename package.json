@@ -1,7 +1,7 @@
 {
   "name": "nonogram-solver-makefun",
-  "version": "27.0.0",
-  "description": "Optimized memoized line solver + selective 1-ply probing + refined constrained guessing nonogram solver for make.fun (v27)",
+  "version": "28.0.0",
+  "description": "Optimized memoized line solver + iterative selective probing + refined constrained guessing nonogram solver for make.fun (v28 - fixed recursion)",
   "main": "main.js",
   "scripts": {
     "start": "node main.js",
