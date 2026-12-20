@@ -1,5 +1,5 @@
-// Improved Nonogram Solver v25
-// Optimizations: better line solver pruning, verified best solution, refined heuristics, limited probing depth
+// Improved Nonogram Solver v26
+// Stronger probing with full state snapshot, higher work limits, refined heuristics for better reliability on harder puzzles
 const U = 0, F = 1, E = 2;
 
 function readPuzzle(text) {
@@ -171,7 +171,7 @@ class NonogramSolver {
     this.p = puzzle;
     const { width: W, height: H } = puzzle;
     this.grid = new Uint8Array(W * H).fill(U);
-    this.maxWork = Math.min(50_000_000, W * H * 200_000);
+    this.maxWork = Math.min(100_000_000, W * H * 400_000);
     this.work = 0;
     this.bestGrid = null;
     this.bestFilled = -1;
@@ -198,7 +198,7 @@ class NonogramSolver {
 
     let rIdx = 0, cIdx = 0;
     let iterations = 0;
-    const maxIter = Math.min(20000, W * H * 30);
+    const maxIter = Math.min(40000, W * H * 50);
     while ((rIdx < dirtyRows.length || cIdx < dirtyCols.length) && this.work < this.maxWork && iterations < maxIter) {
       this.work += 1;
       iterations++;
@@ -243,11 +243,11 @@ class NonogramSolver {
   }
 
   probe() {
-    const { width: W, height: H } = this.p;
+    const { width: W } = this.p;
     const grid = this.grid;
     const unknowns = [];
     for (let i = 0; i < grid.length; i++) if (grid[i] === U) unknowns.push(i);
-    if (unknowns.length === 0 || unknowns.length > 80) return true;
+    if (unknowns.length === 0 || unknowns.length > 150) return true;
 
     unknowns.sort((a, b) => {
       const ya = Math.floor(a / W), xa = a % W;
@@ -257,19 +257,23 @@ class NonogramSolver {
       return ua - ub;
     });
 
+    const snapshot = grid.slice();
     for (const pos of unknowns) {
+      let canF = false, canE = false;
       for (const val of [F, E]) {
-        const saved = grid[pos];
+        grid.set(snapshot);
         grid[pos] = val;
-        const workBefore = this.work;
-        const ok = this.propagate();
-        this.work = workBefore;
-        if (!ok) {
-          grid[pos] = val === F ? E : F;
-          if (!this.propagate()) return false;
-          return this.probe();
+        if (this.propagate()) {
+          if (val === F) canF = true;
+          else canE = true;
         }
-        grid[pos] = saved;
+      }
+      grid.set(snapshot);
+      if (!canF && !canE) return false;
+      if (canF !== canE) {
+        grid[pos] = canF ? F : E;
+        if (!this.propagate()) return false;
+        return this.probe();
       }
     }
     return true;
@@ -316,12 +320,12 @@ class NonogramSolver {
         const minU = Math.min(rowU[y], colU[x]);
         const dens = this.rowDensity[y] + this.colDensity[x];
         const complexity = this.rowComplexity[y] + this.colComplexity[x];
-        const edgeBonus = (y === 0 || y === H - 1 || x === 0 || x === W - 1) ? 20 : 0;
-        const score = unknowns * 35 + minU * 12 - dens * 25 - edgeBonus - complexity * 3;
+        const edgeBonus = (y === 0 || y === H - 1 || x === 0 || x === W - 1) ? 30 : 0;
+        const score = unknowns * 45 + minU * 18 - dens * 35 - edgeBonus - complexity * 5;
         if (score < bestScore) {
           bestScore = score;
           bestPos = y * W + x;
-          if (score <= 5) return bestPos;
+          if (score <= 10) return bestPos;
         }
       }
     }
@@ -340,7 +344,7 @@ class NonogramSolver {
     const y = Math.floor(pos / this.p.width);
     const x = pos % this.p.width;
     const density = (this.rowDensity[y] + this.colDensity[x]) / 2;
-    const order = density > 0.35 ? [F, E] : [E, F];
+    const order = density > 0.42 ? [F, E] : [E, F];
 
     for (const val of order) {
       this.grid[pos] = val;
