@@ -1,14 +1,15 @@
-# Nonogram Solver (Improved v19)
+# Nonogram Solver (Improved v20)
 
 Optimized constraint-propagation nonogram solver with memoized placement exploration, queue-based dirty propagation, reusable buffers, and refined guessing heuristics.
 
-## Improvements in v19
-- Increased maxWork to 100M for better reliability on hard puzzles.
-- Tuned MRV scoring (unknowns * 40 + minU * 15 - density * 20 - edge bonus 8).
-- Adjusted density threshold to 0.4 for better guess ordering.
-- Stronger edge preference in heuristics.
+## Improvements in v20
+- Tuned MRV scoring with line complexity bonus (unknowns * 35 + minU * 12 - dens * 25 - edge 10 - complexity * 3).
+- Adjusted density threshold to 0.35 for better guess ordering.
+- Added iteration limit in propagate for safety.
+- Balanced maxWork to 50M for better speed/reliability tradeoff.
+- Stronger edge preference and complexity awareness in heuristics.
 - Pure JavaScript, zero dependencies, runs with plain node.
-- Maintains high correctness while improving reliability and speed.
+- Maintains high correctness while improving reliability and speed on medium-hard puzzles.
 
 ## Usage
 ```bash
