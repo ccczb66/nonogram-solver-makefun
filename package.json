@@ -1,10 +1,1 @@
-{
-  "name": "nonogram-solver-makefun",
-  "version": "29.0.0",
-  "description": "Optimized nonogram solver with fixed backtracking (proper grid restore), iterative probing, refined heuristics for make.fun (v29)",
-  "main": "main.js",
-  "scripts": {
-    "start": "node main.js",
-    "test": "node test.js"
-  }
-}
+PLACEHOLDER
