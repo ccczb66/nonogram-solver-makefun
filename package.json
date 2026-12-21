@@ -1,7 +1,7 @@
 {
   "name": "nonogram-solver-makefun",
-  "version": "31.0.0",
-  "description": "Optimized nonogram solver: restored from placeholder, proper DFS snapshots, iterative probing, refined heuristics (v31)",
+  "version": "32.0.0",
+  "description": "Optimized nonogram solver v32: reduced copies, dynamic limits, refined heuristics",
   "main": "main.js",
   "scripts": {
     "start": "node main.js",
