@@ -1,1 +1,10 @@
-PLACEHOLDER_PKG
+{
+  "name": "nonogram-solver-makefun",
+  "version": "34.0.0",
+  "description": "Optimized nonogram solver v34: hybrid line solver, tighter limits, better speed",
+  "main": "main.js",
+  "scripts": {
+    "start": "node main.js",
+    "test": "node test.js"
+  }
+}
