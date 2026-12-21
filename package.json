@@ -1,10 +1,1 @@
-{
-  "name": "nonogram-solver-makefun",
-  "version": "33.0.0",
-  "description": "Optimized nonogram solver v33: tighter limits, refined heuristics, better speed",
-  "main": "main.js",
-  "scripts": {
-    "start": "node main.js",
-    "test": "node test.js"
-  }
-}
+PLACEHOLDER_PKG
