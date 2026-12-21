@@ -1,5 +1,5 @@
-// Improved Nonogram Solver v28
-// Fixed recursion issues, optimized probing (iterative), better heuristics, and more reliable propagation
+// Improved Nonogram Solver v29
+// Fixed critical backtracking bug (proper grid restore on failed branches), optimized probing, better heuristics
 const U = 0, F = 1, E = 2;
 
 function readPuzzle(text) {
@@ -121,7 +121,7 @@ function solveLine(line, clue, out) {
 
   if (!exists(0, 0)) return false;
 
-  // Iterative collection to avoid deep recursion
+  // Iterative collection
   const stack = [[0, 0]];
   while (stack.length) {
     const [pos, ci] = stack.pop();
@@ -172,7 +172,7 @@ class NonogramSolver {
     this.p = puzzle;
     const { width: W, height: H } = puzzle;
     this.grid = new Uint8Array(W * H).fill(U);
-    this.maxWork = Math.min(500_000_000, W * H * 1_000_000);
+    this.maxWork = Math.min(500_000_000, W * H * 2_000_000);
     this.work = 0;
     this.bestGrid = null;
     this.bestFilled = -1;
@@ -199,7 +199,7 @@ class NonogramSolver {
 
     let rIdx = 0, cIdx = 0;
     let iterations = 0;
-    const maxIter = Math.min(100000, W * H * 100);
+    const maxIter = Math.min(200000, W * H * 200);
     while ((rIdx < dirtyRows.length || cIdx < dirtyCols.length) && this.work < this.maxWork && iterations < maxIter) {
       this.work += 1;
       iterations++;
@@ -248,13 +248,13 @@ class NonogramSolver {
     const grid = this.grid;
     let changed = true;
     let probeCount = 0;
-    const maxProbes = 50;
+    const maxProbes = 30;
     while (changed && probeCount < maxProbes && this.work < this.maxWork) {
       changed = false;
       probeCount++;
       const unknowns = [];
       for (let i = 0; i < grid.length; i++) if (grid[i] === U) unknowns.push(i);
-      if (unknowns.length === 0 || unknowns.length > 100) return true;
+      if (unknowns.length === 0 || unknowns.length > 80) return true;
 
       unknowns.sort((a, b) => {
         const ya = Math.floor(a / W), xa = a % W;
@@ -267,7 +267,7 @@ class NonogramSolver {
       const snapshot = grid.slice();
       let forced = 0;
       for (const pos of unknowns) {
-        if (forced > 30) break;
+        if (forced > 20) break;
         let canF = false, canE = false;
         for (const val of [F, E]) {
           grid.set(snapshot);
@@ -284,6 +284,8 @@ class NonogramSolver {
           if (!this.propagate()) return false;
           forced++;
           changed = true;
+          // Update snapshot for next since we committed
+          snapshot.set(grid);
         }
       }
     }
@@ -331,12 +333,12 @@ class NonogramSolver {
         const minU = Math.min(rowU[y], colU[x]);
         const dens = this.rowDensity[y] + this.colDensity[x];
         const complexity = this.rowComplexity[y] + this.colComplexity[x];
-        const edgeBonus = (y === 0 || y === H - 1 || x === 0 || x === W - 1) ? 50 : 0;
-        const score = unknowns * 60 + minU * 25 - dens * 50 - edgeBonus - complexity * 8;
+        const edgeBonus = (y === 0 || y === H - 1 || x === 0 || x === W - 1) ? 40 : 0;
+        const score = unknowns * 50 + minU * 30 - dens * 40 - edgeBonus - complexity * 5;
         if (score < bestScore) {
           bestScore = score;
           bestPos = y * W + x;
-          if (score <= 5) return bestPos;
+          if (score <= 10) return bestPos;
         }
       }
     }
@@ -344,7 +346,7 @@ class NonogramSolver {
   }
 
   dfs(depth = 0) {
-    if (this.work > this.maxWork || depth > 1000) return false;
+    if (this.work > this.maxWork || depth > 800) return false;
     if (!this.propagate()) return false;
     if (!this.probe()) return false;
     if (this.updateBest()) return true;
@@ -355,13 +357,16 @@ class NonogramSolver {
     const y = Math.floor(pos / this.p.width);
     const x = pos % this.p.width;
     const density = (this.rowDensity[y] + this.colDensity[x]) / 2;
-    const order = density > 0.35 ? [F, E] : [E, F];
+    const order = density > 0.4 ? [F, E] : [E, F];
 
+    // Critical fix: snapshot before guessing so failed branches restore properly
+    const snapshot = this.grid.slice();
     for (const val of order) {
+      this.grid.set(snapshot);
       this.grid[pos] = val;
       if (this.dfs(depth + 1)) return true;
-      this.grid[pos] = U;
     }
+    this.grid.set(snapshot);
     return false;
   }
 
