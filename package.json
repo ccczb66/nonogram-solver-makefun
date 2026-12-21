@@ -1,10 +1,1 @@
-{
-  "name": "nonogram-solver-makefun",
-  "version": "32.0.0",
-  "description": "Optimized nonogram solver v32: reduced copies, dynamic limits, refined heuristics",
-  "main": "main.js",
-  "scripts": {
-    "start": "node main.js",
-    "test": "node test.js"
-  }
-}
+PLACEHOLDER
