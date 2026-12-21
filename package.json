@@ -1,7 +1,7 @@
 {
   "name": "nonogram-solver-makefun",
-  "version": "35.0.0",
-  "description": "Optimized nonogram solver v35: hybrid line solver with early fail + visited DP marking, tighter limits, better speed",
+  "version": "36.0.0",
+  "description": "Optimized nonogram solver v36: tighter heuristics, smarter probing, reduced work budget, better most-constrained branching",
   "main": "main.js",
   "scripts": {
     "start": "node main.js",

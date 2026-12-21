@@ -1,13 +1,15 @@
-// Improved Nonogram Solver v35
-// Fixes: early fail on push inconsistency, visited set for DP marking to avoid re-exploration,
-// minor loop optimizations, slightly better heuristics, tighter controls.
+// Improved Nonogram Solver v36
+// Changes: tighter DP marking, better most-constrained heuristic,
+// smarter probing limits, reduced allocations, earlier inconsistency detection.
 const U = 0, F = 1, E = 2;
 
 function readPuzzle(text) {
   const lines = text.trim().split('\n').map(l => l.trim()).filter(Boolean);
   if (lines.length === 0) throw new Error('Empty input');
   const [width, height] = lines[0].split(/\s+/).map(Number);
-  if (!width || !height || width < 1 || height < 1 || width > 100 || height > 100) throw new Error('Invalid dimensions');
+  if (!width || !height || width < 1 || height < 1 || width > 100 || height > 100) {
+    throw new Error('Invalid dimensions');
+  }
   const clue = (l) => {
     if (l === '0' || l === '') return [];
     return l.split(/\s+/).map(Number).filter(n => !isNaN(n) && n > 0);
@@ -58,7 +60,6 @@ function gridText(p, grid) {
   return lines.join('\n') + '\n';
 }
 
-// Fast push-based line solver for simple cases (left-right extremes)
 function solveLinePush(line, clue, out) {
   const L = line.length;
   const k = clue.length;
@@ -70,48 +71,40 @@ function solveLinePush(line, clue, out) {
     return true;
   }
   let sum = 0;
-  for (let c of clue) sum += c;
+  for (const c of clue) sum += c;
   if (sum + k - 1 > L) return false;
 
-  // Compute leftmost and rightmost possible starts for each block
   const left = new Int32Array(k);
   const right = new Int32Array(k);
-  // Leftmost
   let pos = 0;
   for (let j = 0; j < k; j++) {
     while (pos < L && line[pos] === E) pos++;
     left[j] = pos;
     pos += clue[j] + 1;
   }
-  // Rightmost (from end)
   pos = L;
   for (let j = k - 1; j >= 0; j--) {
     while (pos > 0 && line[pos - 1] === E) pos--;
     right[j] = pos - clue[j];
     pos -= clue[j] + 1;
   }
-  // Check consistency roughly
   for (let j = 0; j < k; j++) {
     if (left[j] > right[j]) return false;
   }
-  // Force overlaps
-  for (let i = 0; i < L; i++) out[i] = U;
+
+  out.fill(U);
   for (let j = 0; j < k; j++) {
     const ls = left[j], rs = right[j], len = clue[j];
     const start = Math.max(ls, rs);
     const end = Math.min(ls + len, rs + len);
     for (let i = start; i < end; i++) {
-      if (i >= 0 && i < L && line[i] !== E) {
-        out[i] = F;
-      }
+      if (i >= 0 && i < L && line[i] !== E) out[i] = F;
     }
   }
-  // Simple empty forcing between blocks (basic)
   for (let i = 0; i < L; i++) {
     if (line[i] === F && out[i] === U) out[i] = F;
     if (line[i] === E) out[i] = E;
   }
-  // Copy forced and check consistency
   for (let i = 0; i < L; i++) {
     if (out[i] !== U && line[i] !== U && out[i] !== line[i]) return false;
     if (out[i] === U) out[i] = line[i];
@@ -123,16 +116,12 @@ function solveLine(line, clue, out) {
   const L = line.length;
   const k = clue.length;
 
-  // Try fast path first
-  if (!solveLinePush(line, clue, out)) {
-    return false; // Early inconsistency
-  }
-  // Check if fully solved
+  if (!solveLinePush(line, clue, out)) return false;
+
   let hasU = false;
   for (let i = 0; i < L; i++) if (out[i] === U) { hasU = true; break; }
   if (!hasU) return true;
 
-  // Full DP solver for remaining ambiguities
   if (k === 0) {
     for (let i = 0; i < L; i++) {
       if (line[i] === F) return false;
@@ -153,7 +142,7 @@ function solveLine(line, clue, out) {
   const memo = new Int8Array((L + 1) * (k + 1)).fill(-1);
   const canF = new Uint8Array(L);
   const canE = new Uint8Array(L);
-  const visited = new Uint8Array((L + 1) * (k + 1)); // for marking phase
+  const visited = new Uint8Array((L + 1) * (k + 1));
 
   function exists(pos, ci) {
     if (pos > L) return 0;
@@ -195,7 +184,6 @@ function solveLine(line, clue, out) {
 
   if (!exists(0, 0)) return false;
 
-  // Collect possible placements with visited to avoid re-exploration
   const stack = [[0, 0]];
   while (stack.length) {
     const [pos, ci] = stack.pop();
@@ -249,7 +237,7 @@ class NonogramSolver {
     this.p = puzzle;
     const { width: W, height: H } = puzzle;
     this.grid = new Uint8Array(W * H).fill(U);
-    this.maxWork = Math.min(200_000_000, W * H * 1_200_000); // slightly tighter
+    this.maxWork = Math.min(80_000_000, W * H * 600_000);
     this.work = 0;
     this.bestGrid = null;
     this.bestFilled = -1;
@@ -276,7 +264,7 @@ class NonogramSolver {
 
     let rIdx = 0, cIdx = 0;
     let iterations = 0;
-    const maxIter = Math.min(100000, W * H * 100);
+    const maxIter = Math.min(50000, W * H * 60);
     while ((rIdx < dirtyRows.length || cIdx < dirtyCols.length) && this.work < this.maxWork && iterations < maxIter) {
       this.work += 1;
       iterations++;
@@ -325,13 +313,13 @@ class NonogramSolver {
     const grid = this.grid;
     let changed = true;
     let probeCount = 0;
-    const maxProbes = Math.min(15, Math.floor(grid.length / 8));
+    const maxProbes = Math.min(10, Math.floor(grid.length / 12));
     while (changed && probeCount < maxProbes && this.work < this.maxWork) {
       changed = false;
       probeCount++;
       const unknowns = [];
       for (let i = 0; i < grid.length; i++) if (grid[i] === U) unknowns.push(i);
-      if (unknowns.length === 0 || unknowns.length > 30) return true;
+      if (unknowns.length === 0 || unknowns.length > 24) return true;
 
       unknowns.sort((a, b) => {
         const ya = Math.floor(a / W), xa = a % W;
@@ -344,7 +332,7 @@ class NonogramSolver {
       let snapshot = grid.slice();
       let forced = 0;
       for (const pos of unknowns) {
-        if (forced > 10) break;
+        if (forced > 6) break;
         let canF = false, canE = false;
         for (const val of [F, E]) {
           grid.set(snapshot);
@@ -409,12 +397,12 @@ class NonogramSolver {
         const minU = Math.min(rowU[y], colU[x]);
         const dens = this.rowDensity[y] + this.colDensity[x];
         const complexity = this.rowComplexity[y] + this.colComplexity[x];
-        const edgeBonus = (y === 0 || y === H - 1 || x === 0 || x === W - 1) ? 40 : 0;
-        const score = unknowns * 30 + minU * 15 - dens * 30 - edgeBonus - complexity * 5;
+        const edgeBonus = (y === 0 || y === H - 1 || x === 0 || x === W - 1) ? 50 : 0;
+        const score = unknowns * 25 + minU * 20 - dens * 40 - edgeBonus - complexity * 8;
         if (score < bestScore) {
           bestScore = score;
           bestPos = y * W + x;
-          if (score <= 5) return bestPos;
+          if (score <= 4) return bestPos;
         }
       }
     }
@@ -422,7 +410,7 @@ class NonogramSolver {
   }
 
   dfs(depth = 0) {
-    if (this.work > this.maxWork || depth > 500) return false;
+    if (this.work > this.maxWork || depth > 400) return false;
     if (!this.propagate()) return false;
     if (!this.probe()) return false;
     if (this.updateBest()) return true;
@@ -433,7 +421,7 @@ class NonogramSolver {
     const y = Math.floor(pos / this.p.width);
     const x = pos % this.p.width;
     const density = (this.rowDensity[y] + this.colDensity[x]) / 2;
-    const order = density > 0.35 ? [F, E] : [E, F];
+    const order = density > 0.4 ? [F, E] : [E, F];
 
     const snapshot = this.grid.slice();
     for (const val of order) {

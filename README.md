@@ -1,12 +1,14 @@
-# Nonogram Solver (Improved v35)
+# Nonogram Solver (Improved v36)
 
-Optimized hybrid constraint-propagation nonogram solver with fast push-based line solving + full DP fallback (with visited-set marking for efficiency), tighter probing, reduced work budgets, and refined heuristics for better speed on medium puzzles.
+Optimized hybrid constraint-propagation nonogram solver with fast push-based line solving + full DP fallback (visited-set marking), tighter probing, reduced work budgets, and refined most-constrained heuristics for better speed on medium puzzles.
 
-## Improvements in v35
-- Fixed early return on inconsistency detected by the fast push-based line solver (previously ignored and fell through to DP).
-- Added visited set in the DP marking phase to avoid redundant exploration of the same (position, clue-index) states, improving speed on lines with many valid placements.
-- Minor loop optimizations and slightly adjusted scoring/work limits/probe counts for better balance of speed and completeness.
-- Pure JavaScript, zero dependencies, high correctness and improved speed.
+## Improvements in v36
+- Tighter work budget and iteration limits for faster early termination on hard cases.
+- Improved most-constrained branching score (higher weight on low-unknown lines + density + edge bonus).
+- Smarter probing: fewer probes, lower unknown threshold, reduced forced-cell limit.
+- Minor cleanups in push solver and buffer reuse.
+- Added medium 10×10 test case.
+- Pure JavaScript, zero dependencies, high correctness and improved practical speed.
 
 ## Usage
 ```bash

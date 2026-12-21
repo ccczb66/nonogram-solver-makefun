@@ -99,6 +99,31 @@ const cases = [
 1
 1
 `
+  },
+  {
+    name: 'medium-10x10',
+    input: `10 10
+2 2
+1 3
+1 1 1
+3 1
+1 1
+2 1
+1 2
+1 1
+2 2
+3
+2 2
+1 3
+1 1 1
+3 1
+1 1
+2 1
+1 2
+1 1
+2 2
+3
+`
   }
 ];
 
@@ -110,7 +135,7 @@ for (const c of cases) {
     const g = s.solve();
     const ok = verify(p, g);
     const ms = Date.now() - start;
-    console.log(c.name + ':', ok ? 'PASS' : 'FAIL', `(${ms}ms)`);
+    console.log(c.name + ':', ok ? 'PASS' : 'FAIL', `(${ms}ms, work=${s.work})`);
     if (!ok) console.log(gridText(p, g));
   } catch (e) {
     console.log(c.name + ': ERROR ' + e.message);
