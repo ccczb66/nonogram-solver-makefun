@@ -7,7 +7,6 @@ Optimized constraint-propagation nonogram solver. Restored from accidental place
 - Proper grid snapshots in DFS to avoid corruption on failed branches.
 - Iterative line collection and probing to prevent stack issues.
 - Tuned work limits, probe budgets, and heuristic scoring for better speed/reliability balance.
-- Added an extra complex test case.
 - Pure JavaScript, zero dependencies, high correctness on standard puzzles.
 
 ## Usage
