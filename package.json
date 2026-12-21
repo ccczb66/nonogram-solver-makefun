@@ -1,1 +1,10 @@
-PLACEHOLDER
+{
+  "name": "nonogram-solver-makefun",
+  "version": "31.0.0",
+  "description": "Optimized nonogram solver: restored from placeholder, proper DFS snapshots, iterative probing, refined heuristics (v31)",
+  "main": "main.js",
+  "scripts": {
+    "start": "node main.js",
+    "test": "node test.js"
+  }
+}
