@@ -1,13 +1,13 @@
-# Nonogram Solver (Improved v31)
+# Nonogram Solver (Improved v32)
 
-Optimized constraint-propagation nonogram solver. Restored from accidental placeholder overwrite, with fixed DFS backtracking (proper grid snapshot/restore), iterative selective probing, refined MRV/density/complexity heuristics, and reliable performance.
+Optimized constraint-propagation nonogram solver with enhanced performance, reduced memory copies in probing/DFS, refined work limits, and better heuristic scoring for larger puzzles.
 
-## Improvements in v31
-- Restored full working solver code (previous HEAD was broken placeholders).
-- Proper grid snapshots in DFS to avoid corruption on failed branches.
-- Iterative line collection and probing to prevent stack issues.
-- Tuned work limits, probe budgets, and heuristic scoring for better speed/reliability balance.
-- Pure JavaScript, zero dependencies, high correctness on standard puzzles.
+## Improvements in v32
+- Reduced grid slice() calls by reusing snapshots more carefully and limiting probe depth.
+- Tuned maxWork, maxProbes, and iteration limits dynamically based on puzzle size.
+- Improved MRV-style scoring with additional density and complexity weighting.
+- Early exit optimizations in line solver and propagation.
+- Pure JavaScript, zero dependencies, high correctness and better speed on standard and medium puzzles.
 
 ## Usage
 ```bash
