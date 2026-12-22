@@ -1,5 +1,5 @@
-// Improved Nonogram Solver v40
-// Changes from v39: optimized line DP marking phase with early breaks, refined branching score weights for better guess selection, slightly tighter work budget, improved probe sorting, and minor loop optimizations for practical speed.
+// Improved Nonogram Solver v41
+// Changes from v40: further tightened work budget and probing limits, earlier exit in most-constrained heuristic for highly constrained cells.
 const U = 0, F = 1, E = 2;
 
 function readPuzzle(text) {
@@ -236,7 +236,7 @@ class NonogramSolver {
     this.p = puzzle;
     const { width: W, height: H } = puzzle;
     this.grid = new Uint8Array(W * H).fill(U);
-    this.maxWork = Math.min(35_000_000, W * H * 300_000); // tighter for faster practical runs
+    this.maxWork = Math.min(25_000_000, W * H * 250_000); // further tightened for practical speed
     this.work = 0;
     this.bestGrid = null;
     this.bestFilled = -1;
@@ -312,7 +312,7 @@ class NonogramSolver {
     const grid = this.grid;
     let changed = true;
     let probeCount = 0;
-    const maxProbes = Math.min(7, Math.floor(grid.length / 18)); // controlled probing
+    const maxProbes = Math.min(5, Math.floor(grid.length / 20)); // fewer probes for speed
     while (changed && probeCount < maxProbes && this.work < this.maxWork) {
       changed = false;
       probeCount++;
@@ -402,7 +402,7 @@ class NonogramSolver {
         if (score < bestScore) {
           bestScore = score;
           bestPos = y * W + x;
-          if (score <= 4) return bestPos;
+          if (score <= 2) return bestPos; // earlier exit for highly constrained
         }
       }
     }
