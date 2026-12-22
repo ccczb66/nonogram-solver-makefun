@@ -1,5 +1,5 @@
-// Nonogram solver — improved hybrid constraint propagation + DFS
-// Pure JS, zero dependencies. Optimized line DP + probing + smart branching.
+// Nonogram solver — improved hybrid constraint propagation + DFS + probing
+// Pure JS, zero dependencies. Optimized line DP + smart branching.
 
 const U = 0, F = 1, E = 2;
 
@@ -55,12 +55,9 @@ function gridText(p, grid) {
 class LineSolver {
   constructor(maxL) {
     this.maxL = maxL;
-    this.fwd = new Uint8Array((maxL + 1) * (maxL + 1)); // oversize for safety
-    this.bwd = new Uint8Array((maxL + 1) * (maxL + 2));
-    this.prefF = new Int32Array(maxL + 1);
-    this.prefE = new Int32Array(maxL + 1);
   }
 
+  // Standard DP: compute possible positions for each block
   solve(line, L, clue, out) {
     const k = clue.length;
     if (k === 0) {
@@ -70,8 +67,10 @@ class LineSolver {
       }
       return true;
     }
-    const { fwd, bwd, prefF, prefE } = this;
-    const W1 = L + 1;
+
+    // Prefixed sums for quick checks
+    const prefF = new Int32Array(L + 1);
+    const prefE = new Int32Array(L + 1);
     for (let i = 0; i < L; i++) {
       prefF[i + 1] = prefF[i] + (line[i] === F ? 1 : 0);
       prefE[i + 1] = prefE[i] + (line[i] === E ? 1 : 0);
@@ -79,86 +78,81 @@ class LineSolver {
     const noF = (a, b) => prefF[b] - prefF[a] === 0;
     const noE = (a, b) => prefE[b] - prefE[a] === 0;
 
-    // Forward
+    // Forward: can we place first j blocks ending at or before i
+    const fwd = new Uint8Array((k + 1) * (L + 1));
     for (let i = 0; i <= L; i++) fwd[i] = noF(0, i) ? 1 : 0;
     for (let j = 1; j <= k; j++) {
       const len = clue[j - 1];
-      const base = j * W1;
-      const prev = (j - 1) * W1;
+      const base = j * (L + 1);
+      const prev = (j - 1) * (L + 1);
       for (let i = 0; i <= L; i++) fwd[base + i] = 0;
-      for (let i = 1; i <= L; i++) {
-        let ok = 0;
-        if (line[i - 1] !== F && fwd[base + i - 1]) ok = 1;
-        else {
-          const s = i - len;
-          if (s >= 0 && noE(s, i)) {
-            if (j === 1) {
-              if (fwd[s]) ok = 1;
-            } else if (s >= 1 && line[s - 1] !== F && fwd[prev + s - 1]) ok = 1;
-          }
+      for (let i = len; i <= L; i++) {
+        // Skip a cell
+        if (line[i - 1] !== F && fwd[base + i - 1]) fwd[base + i] = 1;
+        // Place block ending at i
+        const s = i - len;
+        if (noE(s, i) && (j === 1 ? fwd[s] : (s >= 1 && line[s - 1] !== F && fwd[prev + s - 1]))) {
+          fwd[base + i] = 1;
         }
-        fwd[base + i] = ok;
       }
     }
-    if (!fwd[k * W1 + L]) return false;
+    if (!fwd[k * (L + 1) + L]) return false;
 
     // Backward
-    const W2 = L + 2;
-    for (let i = 0; i <= L; i++) bwd[k * W2 + i] = noF(i, L) ? 1 : 0;
-    for (let j = 0; j < k; j++) bwd[j * W2 + L] = 0;
+    const bwd = new Uint8Array((k + 1) * (L + 1));
+    for (let i = 0; i <= L; i++) bwd[k * (L + 1) + i] = noF(i, L) ? 1 : 0;
     for (let j = k - 1; j >= 0; j--) {
       const len = clue[j];
-      const base = j * W2;
-      const next = (j + 1) * W2;
-      for (let i = L - 1; i >= 0; i--) {
-        let ok = 0;
-        if (line[i] !== F && bwd[base + i + 1]) ok = 1;
-        else {
-          const e = i + len;
-          if (e <= L && noE(i, e)) {
-            if (j === k - 1) {
-              if (bwd[k * W2 + e]) ok = 1;
-            } else if (e < L && line[e] !== F && bwd[next + e + 1]) ok = 1;
-          }
+      const base = j * (L + 1);
+      const next = (j + 1) * (L + 1);
+      for (let i = L; i >= 0; i--) bwd[base + i] = 0;
+      for (let i = L - len; i >= 0; i--) {
+        // Skip
+        if (i < L && line[i] !== F && bwd[base + i + 1]) bwd[base + i] = 1;
+        // Place starting at i
+        const e = i + len;
+        if (noE(i, e) && (j === k - 1 ? bwd[k * (L + 1) + e] : (e < L && line[e] !== F && bwd[next + e + 1]))) {
+          bwd[base + i] = 1;
         }
-        bwd[base + i] = ok;
       }
     }
 
-    // Deduce
-    const canEmpty = new Uint8Array(L);
+    // Collect possible fills
+    const canF = new Uint8Array(L);
+    const canE = new Uint8Array(L);
+
+    // For each possible block placement
+    for (let j = 0; j < k; j++) {
+      const len = clue[j];
+      for (let s = 0; s + len <= L; s++) {
+        if (!noE(s, s + len)) continue;
+        const leftOk = j === 0 ? fwd[s] : (s >= 1 && line[s - 1] !== F && fwd[j * (L + 1) + s - 1]);
+        if (!leftOk) continue;
+        const e = s + len;
+        const rightOk = j === k - 1 ? bwd[k * (L + 1) + e] : (e < L && line[e] !== F && bwd[(j + 1) * (L + 1) + e + 1]);
+        if (!rightOk) continue;
+        for (let c = s; c < e; c++) canF[c] = 1;
+      }
+    }
+
+    // Can empty
     for (let c = 0; c < L; c++) {
       if (line[c] === F) continue;
       for (let j = 0; j <= k; j++) {
-        if (fwd[j * W1 + c] && bwd[j * W2 + c + 1]) {
-          canEmpty[c] = 1;
+        if (fwd[j * (L + 1) + c] && bwd[j * (L + 1) + c + 1]) {
+          canE[c] = 1;
           break;
         }
       }
     }
 
-    const fillDiff = new Int32Array(L + 1);
-    for (let j = 0; j < k; j++) {
-      const len = clue[j];
-      for (let s = 0; s + len <= L; s++) {
-        if (!noE(s, s + len)) continue;
-        const left = j === 0 ? fwd[s] === 1 : (s >= 1 && line[s - 1] !== F && fwd[j * W1 + s - 1] === 1);
-        if (!left) continue;
-        const e = s + len;
-        const right = j === k - 1 ? bwd[k * W2 + e] === 1 : (e < L && line[e] !== F && bwd[(j + 1) * W2 + e + 1] === 1);
-        if (!right) continue;
-        fillDiff[s]++;
-        fillDiff[e]--;
-      }
-    }
-
-    let run = 0;
     for (let c = 0; c < L; c++) {
-      run += fillDiff[c];
-      const canF = run > 0;
-      const canE = canEmpty[c] === 1;
-      if (!canF && !canE) return false;
-      out[c] = canF && canE ? U : canF ? F : E;
+      const cf = canF[c] || line[c] === F;
+      const ce = canE[c] || line[c] === E;
+      if (!cf && !ce) return false;
+      if (cf && !ce) out[c] = F;
+      else if (!cf && ce) out[c] = E;
+      else out[c] = U;
     }
     return true;
   }
@@ -256,39 +250,24 @@ class NonogramSolver {
     const { width: W, height: H } = this.p;
     let best = -1;
     let bestScore = Infinity;
-    // Prefer lines with fewest unknowns
+    // Score by min unknowns in row or col
     for (let y = 0; y < H; y++) {
-      let unk = 0;
-      let first = -1;
       for (let x = 0; x < W; x++) {
-        if (grid[y * W + x] === U) {
-          unk++;
-          if (first < 0) first = y * W + x;
+        if (grid[y * W + x] !== U) continue;
+        let rowUnk = 0, colUnk = 0;
+        for (let xx = 0; xx < W; xx++) if (grid[y * W + xx] === U) rowUnk++;
+        for (let yy = 0; yy < H; yy++) if (grid[yy * W + x] === U) colUnk++;
+        const score = Math.min(rowUnk, colUnk);
+        if (score < bestScore) {
+          bestScore = score;
+          best = y * W + x;
         }
-      }
-      if (unk > 0 && unk < bestScore) {
-        bestScore = unk;
-        best = first;
-      }
-    }
-    for (let x = 0; x < W; x++) {
-      let unk = 0;
-      let first = -1;
-      for (let y = 0; y < H; y++) {
-        if (grid[y * W + x] === U) {
-          unk++;
-          if (first < 0) first = y * W + x;
-        }
-      }
-      if (unk > 0 && unk < bestScore) {
-        bestScore = unk;
-        best = first;
       }
     }
     return best;
   }
 
-  solve(maxWork = 200000) {
+  solve(maxWork = 500000) {
     this.work = 0;
     const { width: W, height: H } = this.p;
     const stack = [new Int8Array(W * H)];
@@ -300,15 +279,14 @@ class NonogramSolver {
       if (st === 'contradiction') continue;
       const cell = this.mostConstrainedCell(grid);
       if (cell < 0) continue;
-      // Try filled first (often better)
-      const gE = grid.slice();
-      gE[cell] = E;
+      // Prefer filled
       const gF = grid.slice();
       gF[cell] = F;
+      const gE = grid.slice();
+      gE[cell] = E;
       stack.push(gE, gF);
     }
-    // Fallback: empty grid or partial
-    return new Int8Array(W * H).fill(E);
+    return null; // unsolved
   }
 }
 
@@ -319,7 +297,12 @@ if (require.main === module) {
   const p = readPuzzle(input);
   const solver = new NonogramSolver(p);
   const grid = solver.solve();
-  process.stdout.write(gridText(p, grid));
+  if (grid) {
+    process.stdout.write(gridText(p, grid));
+  } else {
+    console.error('Failed to solve within work limit');
+    process.exit(1);
+  }
 }
 
 module.exports = { NonogramSolver, readPuzzle, verify, gridText };
