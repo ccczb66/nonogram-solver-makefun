@@ -1,13 +1,12 @@
-# Nonogram Solver (Improved v38)
+# Nonogram Solver (Improved v39)
 
 Optimized hybrid constraint-propagation nonogram solver with fast push-based line solving + full DP fallback (visited-set marking), tighter probing, reduced work budgets, and refined most-constrained heuristics for better speed on medium puzzles.
 
-## Improvements in v38
-- Further refined most-constrained branching score with higher weights on density and complexity, adjusted edge bonus.
-- Reduced probing frequency, forced-cell limit, and unknown threshold for lower overhead.
-- Tighter work budget and iteration limits for faster termination on medium cases.
-- Improved branching value order threshold.
-- Minor performance gains on existing test suite (e.g. simple and medium-10x10 faster).
+## Improvements in v39
+- Further refined branching score with balanced weights on unknowns, density, complexity, and edge bonus.
+- Slightly more aggressive but controlled probing (higher max probes/forced cells, adaptive unknown threshold).
+- Tighter work budget and iteration/depth limits for faster termination while maintaining correctness.
+- Minor constant tweaks and early-exit optimizations in heuristics.
 - Pure JavaScript, zero dependencies, high correctness and better practical speed.
 
 ## Usage
