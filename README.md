@@ -1,11 +1,11 @@
-# Nonogram Solver (Improved v40)
+# Nonogram Solver (Improved v41)
 
 Optimized hybrid constraint-propagation nonogram solver with fast push-based line solving + full DP fallback (visited-set marking), tighter probing, reduced work budgets, and refined most-constrained heuristics for better speed on medium puzzles.
 
-## Improvements in v40
-- Refined branching score weights for more accurate most-constrained cell selection.
-- Slightly tighter work budget and controlled probing limits.
-- Minor optimizations in DP marking and dirty tracking.
+## Improvements in v41
+- Further tightened work budget (25M max) and probing limits (max 5 probes) for faster practical runs.
+- Earlier exit in most-constrained heuristic for highly constrained cells (score <= 2).
+- Minor optimizations in DP marking and dirty tracking from v40.
 - Pure JavaScript, zero dependencies, high correctness and better practical speed.
 
 ## Usage
