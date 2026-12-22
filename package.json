@@ -1,10 +1,1 @@
-{
-  "name": "nonogram-solver-makefun",
-  "version": "45.0.0",
-  "description": "Optimized nonogram solver v45: faster line solving, smarter probing, refined heuristics for better practical speed",
-  "main": "main.js",
-  "scripts": {
-    "start": "node main.js",
-    "test": "node test.js"
-  }
-}
+PLACEHOLDER
