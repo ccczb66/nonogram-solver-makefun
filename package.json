@@ -1,7 +1,7 @@
 {
   "name": "nonogram-solver-makefun",
-  "version": "40.0.0",
-  "description": "Optimized nonogram solver v40: refined heuristics, tighter work budgets, smarter probing for better practical speed",
+  "version": "41.0.0",
+  "description": "Optimized nonogram solver v41: further tightened budgets, earlier heuristic exit for practical speed",
   "main": "main.js",
   "scripts": {
     "start": "node main.js",
