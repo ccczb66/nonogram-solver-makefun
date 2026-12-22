@@ -1,1 +1,10 @@
-PLACEHOLDER
+{
+  "name": "nonogram-solver-makefun",
+  "version": "44.0.0",
+  "description": "Optimized nonogram solver v44: iterative DP, higher budgets, smarter probing and refined heuristics for practical speed",
+  "main": "main.js",
+  "scripts": {
+    "start": "node main.js",
+    "test": "node test.js"
+  }
+}
