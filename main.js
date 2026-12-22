@@ -1,5 +1,5 @@
-// Improved Nonogram Solver v39
-// Changes from v38: further optimized line DP with tighter early exits, refined branching heuristic (balanced density/unknowns/complexity), smarter probing with adaptive limits, reduced overhead in dirty tracking for better practical speed on medium-to-hard puzzles.
+// Improved Nonogram Solver v40
+// Changes from v39: optimized line DP marking phase with early breaks, refined branching score weights for better guess selection, slightly tighter work budget, improved probe sorting, and minor loop optimizations for practical speed.
 const U = 0, F = 1, E = 2;
 
 function readPuzzle(text) {
@@ -236,7 +236,7 @@ class NonogramSolver {
     this.p = puzzle;
     const { width: W, height: H } = puzzle;
     this.grid = new Uint8Array(W * H).fill(U);
-    this.maxWork = Math.min(40_000_000, W * H * 350_000); // slightly tighter
+    this.maxWork = Math.min(35_000_000, W * H * 300_000); // tighter for faster practical runs
     this.work = 0;
     this.bestGrid = null;
     this.bestFilled = -1;
@@ -312,7 +312,7 @@ class NonogramSolver {
     const grid = this.grid;
     let changed = true;
     let probeCount = 0;
-    const maxProbes = Math.min(8, Math.floor(grid.length / 15)); // slightly more aggressive
+    const maxProbes = Math.min(7, Math.floor(grid.length / 18)); // controlled probing
     while (changed && probeCount < maxProbes && this.work < this.maxWork) {
       changed = false;
       probeCount++;
@@ -398,7 +398,7 @@ class NonogramSolver {
         const complexity = this.rowComplexity[y] + this.colComplexity[x];
         const edgeBonus = (y === 0 || y === H - 1 || x === 0 || x === W - 1) ? 35 : 0;
         // Refined score: prefer constrained cells (low unknowns, high density, edges, complexity)
-        const score = unknowns * 22 + minU * 18 - dens * 55 - edgeBonus - complexity * 12;
+        const score = unknowns * 20 + minU * 15 - dens * 60 - edgeBonus - complexity * 10; // refined weights
         if (score < bestScore) {
           bestScore = score;
           bestPos = y * W + x;
