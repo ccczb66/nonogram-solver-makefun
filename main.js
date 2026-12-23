@@ -1,6 +1,6 @@
 // Nonogram solver — further optimized hybrid constraint propagation + DFS with undo
 // Pure JS, zero dependencies. DP line solving + efficient heuristic + recursive backtracking with change undo.
-// Improvements: incremental row/col unknown counts for O(1) cell selection, density-based first-try ( >0.5 ), early timeout guard, better dirty tracking.
+// Improvements: preallocated buffers in LineSolver (lower GC), total-fill validation on input, refined density heuristic (avg >0.5), same incremental unk tracking.
 
 const U = 0, F = 1, E = 2;
 
@@ -18,12 +18,13 @@ function readPuzzle(text) {
   };
   const expected = 1 + H + W;
   if (lines.length < expected) throw new Error('Not enough clue lines');
-  return {
-    width: W,
-    height: H,
-    rows: lines.slice(1, 1 + H).map(clue),
-    cols: lines.slice(1 + H, 1 + H + W).map(clue),
-  };
+  const rows = lines.slice(1, 1 + H).map(clue);
+  const cols = lines.slice(1 + H, 1 + H + W).map(clue);
+  // Quick consistency check: total filled cells must match
+  const rowSum = rows.reduce((s, c) => s + c.reduce((a, b) => a + b, 0), 0);
+  const colSum = cols.reduce((s, c) => s + c.reduce((a, b) => a + b, 0), 0);
+  if (rowSum !== colSum) throw new Error(`Inconsistent total fill: rows=${rowSum} cols=${colSum}`);
+  return { width: W, height: H, rows, cols };
 }
 
 function verify(p, grid) {
@@ -63,6 +64,13 @@ function gridText(p, grid) {
 class LineSolver {
   constructor(maxL) {
     this.maxL = maxL;
+    // Preallocate all temporary arrays to avoid GC in hot path
+    this.prefF = new Int32Array(maxL + 1);
+    this.prefE = new Int32Array(maxL + 1);
+    this.fwd = new Uint8Array((maxL + 1) * (maxL + 1)); // oversize safe, k <= L
+    this.bwd = new Uint8Array((maxL + 1) * (maxL + 1));
+    this.canF = new Uint8Array(maxL);
+    this.canE = new Uint8Array(maxL);
   }
 
   solve(line, L, clue, out) {
@@ -75,8 +83,7 @@ class LineSolver {
       return true;
     }
 
-    const prefF = new Int32Array(L + 1);
-    const prefE = new Int32Array(L + 1);
+    const { prefF, prefE, fwd, bwd, canF, canE } = this;
     for (let i = 0; i < L; i++) {
       prefF[i + 1] = prefF[i] + (line[i] === F ? 1 : 0);
       prefE[i + 1] = prefE[i] + (line[i] === E ? 1 : 0);
@@ -84,7 +91,7 @@ class LineSolver {
     const noF = (a, b) => prefF[b] - prefF[a] === 0;
     const noE = (a, b) => prefE[b] - prefE[a] === 0;
 
-    const fwd = new Uint8Array((k + 1) * (L + 1));
+    // Forward
     for (let i = 0; i <= L; i++) fwd[i] = noF(0, i) ? 1 : 0;
     for (let j = 1; j <= k; j++) {
       const len = clue[j - 1];
@@ -101,7 +108,7 @@ class LineSolver {
     }
     if (!fwd[k * (L + 1) + L]) return false;
 
-    const bwd = new Uint8Array((k + 1) * (L + 1));
+    // Backward
     for (let i = 0; i <= L; i++) bwd[k * (L + 1) + i] = noF(i, L) ? 1 : 0;
     for (let j = k - 1; j >= 0; j--) {
       const len = clue[j];
@@ -117,8 +124,8 @@ class LineSolver {
       }
     }
 
-    const canF = new Uint8Array(L);
-    const canE = new Uint8Array(L);
+    canF.fill(0, 0, L);
+    canE.fill(0, 0, L);
 
     for (let j = 0; j < k; j++) {
       const len = clue[j];
@@ -164,10 +171,8 @@ class NonogramSolver {
     this.lineOut = new Int8Array(maxL);
     this.work = 0;
     this.startTime = 0;
-    // Precompute fill densities for better branching preference
     this.rowDensity = p.rows.map(clue => clue.reduce((a, b) => a + b, 0) / p.width);
     this.colDensity = p.cols.map(clue => clue.reduce((a, b) => a + b, 0) / p.height);
-    // Incremental unknown counts
     this.rowUnk = new Int16Array(p.height);
     this.colUnk = new Int16Array(p.width);
   }
@@ -297,11 +302,13 @@ class NonogramSolver {
     let best = -1;
     let bestScore = Infinity;
     for (let y = 0; y < H; y++) {
-      if (this.rowUnk[y] === 0) continue;
+      const ru = this.rowUnk[y];
+      if (ru === 0) continue;
       for (let x = 0; x < W; x++) {
         if (grid[y * W + x] !== U) continue;
-        const minUnk = Math.min(this.rowUnk[y], this.colUnk[x]);
-        const score = minUnk * 10000 + this.rowUnk[y] * this.colUnk[x];
+        const cu = this.colUnk[x];
+        const minUnk = Math.min(ru, cu);
+        const score = minUnk * 10000 + ru * cu;
         if (score < bestScore) {
           bestScore = score;
           best = y * W + x;
@@ -312,12 +319,12 @@ class NonogramSolver {
     return best;
   }
 
-  // Prefer trying F first if density is high for the cell's lines
   preferFilled(pos) {
     const { width: W } = this.p;
     const y = Math.floor(pos / W);
     const x = pos % W;
-    return (this.rowDensity[y] + this.colDensity[x]) > 1.0; // high fill
+    const dens = (this.rowDensity[y] + this.colDensity[x]) / 2;
+    return dens > 0.5;
   }
 
   solveRecursive(grid, maxWork, maxTime) {
@@ -340,7 +347,6 @@ class NonogramSolver {
     const tryFirst = this.preferFilled(cell) ? F : E;
     const trySecond = tryFirst === F ? E : F;
 
-    // Set the cell and update unk counts
     const y = Math.floor(cell / this.p.width);
     const x = cell % this.p.width;
     this.rowUnk[y]--;
@@ -354,7 +360,6 @@ class NonogramSolver {
     const res2 = this.solveRecursive(grid, maxWork, maxTime);
     if (res2) return res2;
 
-    // Restore
     grid[cell] = oldVal;
     this.rowUnk[y]++;
     this.colUnk[x]++;
