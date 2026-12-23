@@ -1,10 +1,1 @@
-{
-  "name": "nonogram-solver-makefun",
-  "version": "47.0.0",
-  "description": "Improved hybrid nonogram solver: DP line solving + propagation + most-constrained DFS",
-  "main": "main.js",
-  "scripts": {
-    "start": "node main.js",
-    "test": "node test.js"
-  }
-}
+PLACEHOLDER
