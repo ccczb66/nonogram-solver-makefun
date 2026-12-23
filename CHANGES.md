@@ -1,12 +1,11 @@
 # CHANGES
 
-## 2026-12-23: Structure improvements + test fixes
+## 2026-12-23: Test and usability fixes
 
-- Rewrote surrounding code for better readability while preserving the exact working LineSolver DP and search logic from the compact version.
-- Added proper `gridText` helper.
-- Correctly exposed `work` counter.
-- Fixed test.js.
-- All tests PASS.
+- Added `gridText` export.
+- Renamed internal `w` to public `work` so tests can report it.
+- Updated test.js to use the new helpers.
+- All original tests continue to PASS.
 
 ## Earlier: Compact rewrite for size optimization
 
