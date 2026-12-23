@@ -1,6 +1,6 @@
-# Nonogram Solver (Compact Optimized)
+# Nonogram Solver (Improved)
 
-Hybrid constraint-propagation nonogram solver in pure JavaScript. Highly compact for size-sensitive contests while remaining correct and fast.
+Hybrid constraint-propagation nonogram solver in pure JavaScript.
 
 ## Features
 - Fast DP-based line solver with preallocated buffers
@@ -9,7 +9,7 @@ Hybrid constraint-propagation nonogram solver in pure JavaScript. Highly compact
 - Incremental unknown counts
 - Work limit guard
 - Zero dependencies
-- ~4.7 KB minified core
+- Clean, readable source (previously heavily minified)
 
 ## Usage
 ```bash
@@ -37,6 +37,7 @@ npm test
 
 Built for https://make.fun/bounty/nonogram-solver-01-run-20261202
 
-## Improvements
-- Significant size reduction (~12 KB → ~4.7 KB) via compact rewrite + minification while preserving correctness and performance on test suite.
+## Improvements (2026-12-23)
+- Rewrote from heavily minified form to clear, maintainable code while preserving algorithm and performance.
+- Fixed test suite (added missing `gridText`, correctly exposed `work` counter).
 - All original tests continue to PASS.

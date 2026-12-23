@@ -1,1 +1,383 @@
-const U=0,F=1,E=2;function read(t){const r=t.trim().split(/\r?\n/).filter(Boolean),[e,s]=r[0].split(/\s+/).map(Number),i=t=>"0"!==t.trim()&&t.trim()?t.trim().split(/\s+/).map(Number).filter(t=>t>0):[];return{W:e,H:s,rows:r.slice(1,1+s).map(i),cols:r.slice(1+s).map(i)}}function verify(t,r){const e=t=>{let r=[],e=0;for(const s of t)1===s?e++:e&&(r.push(e),e=0);return e&&r.push(e),r},s=(t,r)=>t.length===r.length&&t.every((t,e)=>t===r[e]);for(let i=0;i<t.H;i++)if(!s(e(r.subarray(i*t.W,(i+1)*t.W)),t.rows[i]))return!1;for(let i=0;i<t.W;i++){const n=[];for(let e=0;e<t.H;e++)n.push(r[e*t.W+i]);if(!s(e(n),t.cols[i]))return!1}return!0}class LS{constructor(t){this.m=t,this.pF=new Int32Array(t+1),this.pE=new Int32Array(t+1),this.f=new Uint8Array((t+1)*(t+1)),this.b=new Uint8Array((t+1)*(t+1)),this.cF=new Uint8Array(t),this.cE=new Uint8Array(t)}solve(t,r,e,s){const i=e.length;if(!i){for(let e=0;e<r;e++){if(1===t[e])return!1;s[e]=2}return!0}const{pF:n,pE:o,f:l,b:c,cF:f,cE:h}=this;for(let e=0;e<r;e++)n[e+1]=n[e]+(1===t[e]?1:0),o[e+1]=o[e]+(2===t[e]?1:0);const u=(t,r)=>n[r]-n[t]===0,a=(t,r)=>o[r]-o[t]===0;for(let t=0;t<=r;t++)l[t]=u(0,t)?1:0;for(let s=1;s<=i;s++){const i=e[s-1],n=s*(r+1),o=(s-1)*(r+1);for(let t=0;t<=r;t++)l[n+t]=0;for(let e=i;e<=r;e++){1!==t[e-1]&&l[n+e-1]&&(l[n+e]=1);const r=e-i;a(r,e)&&(1===s?l[r]:r>=1&&1!==t[r-1]&&l[o+r-1])&&(l[n+e]=1)}}if(!l[i*(r+1)+r])return!1;for(let t=0;t<=r;t++)c[i*(r+1)+t]=u(t,r)?1:0;for(let s=i-1;s>=0;s--){const n=e[s],o=s*(r+1),l=(s+1)*(r+1);for(let t=r;t>=0;t--)c[o+t]=0;for(let e=r-n;e>=0;e--){e<r&&1!==t[e]&&c[o+e+1]&&(c[o+e]=1);const f=e+n;a(e,f)&&(s===i-1?c[i*(r+1)+f]:f<r&&1!==t[f]&&c[l+f+1])&&(c[o+e]=1)}}f.fill(0,0,r),h.fill(0,0,r);for(let s=0;s<i;s++){const n=e[s];for(let e=0;e+n<=r;e++){if(!a(e,e+n))continue;if(!(0===s?l[e]:e>=1&&1!==t[e-1]&&l[s*(r+1)+e-1]))continue;const o=e+n;if(s===i-1?c[i*(r+1)+o]:o<r&&1!==t[o]&&c[(s+1)*(r+1)+o+1])for(let t=e;t<o;t++)f[t]=1}}for(let e=0;e<r;e++)if(1!==t[e])for(let t=0;t<=i;t++)if(l[t*(r+1)+e]&&c[t*(r+1)+e+1]){h[e]=1;break}for(let e=0;e<r;e++){const r=f[e]||1===t[e],i=h[e]||2===t[e];if(!r&&!i)return!1;s[e]=r&&!i?1:!r&&i?2:0}return!0}}class Solver{constructor(t){this.p=t,this.ls=new LS(Math.max(t.W,t.H)),this.lb=new Int8Array(Math.max(t.W,t.H)),this.lo=new Int8Array(Math.max(t.W,t.H)),this.w=0,this.ru=new Int16Array(t.H),this.cu=new Int16Array(t.W)}init(t){this.ru.fill(0),this.cu.fill(0);for(let r=0;r<t.length;r++)0===t[r]&&(this.ru[r/this.p.W|0]++,this.cu[r%this.p.W]++)}prop(t){const{p:r,ls:e,lb:s,lo:i}=this,{W:n,H:o}=r,l=new Uint8Array(o),c=new Uint8Array(n);l.fill(1),c.fill(1);const f=[];for(;;){let h=!1;for(let u=0;u<o;u++)if(l[u]){l[u]=0;let o=0;for(let r=0;r<n;r++)s[r]=t[u*n+r],0===s[r]&&o++;if(!o){if(!this.match(s,n,r.rows[u]))return{st:"c",ch:f};continue}if(this.w++,!e.solve(s,n,r.rows[u],i))return{st:"c",ch:f};for(let r=0;r<n;r++)if(i[r]!==s[r]){const e=u*n+r;f.push([e,t[e]]),0===t[e]&&(this.ru[u]--,this.cu[r]--),t[e]=i[r],c[r]=1,h=!0}}for(let u=0;u<n;u++)if(c[u]){c[u]=0;let a=0;for(let r=0;r<o;r++)s[r]=t[r*n+u],0===s[r]&&a++;if(!a){if(!this.match(s,o,r.cols[u]))return{st:"c",ch:f};continue}if(this.w++,!e.solve(s,o,r.cols[u],i))return{st:"c",ch:f};for(let r=0;r<o;r++)if(i[r]!==s[r]){const e=r*n+u;f.push([e,t[e]]),0===t[e]&&(this.ru[r]--,this.cu[u]--),t[e]=i[r],l[r]=1,h=!0}}if(!h)break}for(let r=0;r<t.length;r++)if(0===t[r])return{st:"s",ch:f};return{st:verify(r,t)?"ok":"c",ch:f}}match(t,r,e){let s=0,i=0;for(let n=0;n<r;n++)if(1===t[n])s++;else if(s){if(i>=e.length||e[i]!==s)return!1;i++,s=0}return(!s||!(i>=e.length||e[i]!==s))&&i+(s?1:0)===e.length}undo(t,r){for(let e=r.length-1;e>=0;e--){const[s,i]=r[e];0===i&&0!==t[s]&&(this.ru[s/this.p.W|0]++,this.cu[s%this.p.W]++),t[s]=i}}mcc(t){const{W:r,H:e}=this.p;let s=-1,i=1/0;for(let n=0;n<e;n++){const e=this.ru[n];if(e)for(let o=0;o<r;o++)if(0===t[n*r+o]){const t=this.cu[o],l=Math.min(e,t),c=1e4*l+e*t;if(c<i&&(i=c,s=n*r+o,1===l))return s}}return s}rec(t,r){if(this.w>r)return null;const e=this.prop(t);if("ok"===e.st)return t;if("c"===e.st)return this.undo(t,e.ch),null;const s=this.mcc(t);if(s<0)return this.undo(t,e.ch),null;const i=s/this.p.W|0,n=s%this.p.W,o=t[s];this.ru[i]--,this.cu[n]--;for(const e of[1,2]){t[s]=e;const i=this.rec(t,r);if(i)return i}return t[s]=o,this.ru[i]++,this.cu[n]++,this.undo(t,e.ch),null}solve(t=5e6){this.w=0;const r=new Int8Array(this.p.W*this.p.H);return this.init(r),this.rec(r,t)}}if(require.main===module){const t=require("fs").readFileSync(0,"utf8");try{const r=read(t),e=new Solver(r).solve();e?process.stdout.write(Array.from({length:r.H},(t,s)=>Array.from({length:r.W},(t,i)=>1===e[s*r.W+i]?"#":".").join("")).join("\n")+"\n"):process.exit(1)}catch(t){process.exit(1)}}module.exports={NonogramSolver:Solver,readPuzzle:read,verify};
+const UNKNOWN = 0, FILLED = 1, EMPTY = 2;
+
+function readPuzzle(text) {
+  const lines = text.trim().split(/\r?\n/).filter(Boolean);
+  const [W, H] = lines[0].split(/\s+/).map(Number);
+  const parse = (line) => {
+    const t = line.trim();
+    if (!t || t === '0') return [];
+    return t.split(/\s+/).map(Number).filter(n => n > 0);
+  };
+  return {
+    W,
+    H,
+    rows: lines.slice(1, 1 + H).map(parse),
+    cols: lines.slice(1 + H).map(parse),
+  };
+}
+
+function extractRuns(cells) {
+  const runs = [];
+  let count = 0;
+  for (const c of cells) {
+    if (c === FILLED) count++;
+    else if (count) { runs.push(count); count = 0; }
+  }
+  if (count) runs.push(count);
+  return runs;
+}
+
+function arraysEqual(a, b) {
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
+function verify(puzzle, grid) {
+  const { W, H, rows, cols } = puzzle;
+  for (let r = 0; r < H; r++) {
+    const line = grid.subarray(r * W, (r + 1) * W);
+    if (!arraysEqual(extractRuns(line), rows[r])) return false;
+  }
+  for (let c = 0; c < W; c++) {
+    const line = [];
+    for (let r = 0; r < H; r++) line.push(grid[r * W + c]);
+    if (!arraysEqual(extractRuns(line), cols[c])) return false;
+  }
+  return true;
+}
+
+function gridText(puzzle, grid) {
+  const { W, H } = puzzle;
+  const lines = [];
+  for (let r = 0; r < H; r++) {
+    let s = '';
+    for (let c = 0; c < W; c++) {
+      const v = grid[r * W + c];
+      s += v === FILLED ? '#' : v === EMPTY ? '.' : '?';
+    }
+    lines.push(s);
+  }
+  return lines.join('\n');
+}
+
+class LineSolver {
+  constructor(maxLen) {
+    this.m = maxLen;
+    this.pF = new Int32Array(maxLen + 1);
+    this.pE = new Int32Array(maxLen + 1);
+    this.fwd = new Uint8Array((maxLen + 1) * (maxLen + 1));
+    this.bwd = new Uint8Array((maxLen + 1) * (maxLen + 1));
+    this.canFill = new Uint8Array(maxLen);
+    this.canEmpty = new Uint8Array(maxLen);
+  }
+
+  solve(line, len, clues, out) {
+    const n = clues.length;
+    if (n === 0) {
+      for (let i = 0; i < len; i++) {
+        if (line[i] === FILLED) return false;
+        out[i] = EMPTY;
+      }
+      return true;
+    }
+
+    const { pF, pE, fwd, bwd, canFill, canEmpty } = this;
+
+    // Prefix sums
+    pF[0] = pE[0] = 0;
+    for (let i = 0; i < len; i++) {
+      pF[i + 1] = pF[i] + (line[i] === FILLED ? 1 : 0);
+      pE[i + 1] = pE[i] + (line[i] === EMPTY ? 1 : 0);
+    }
+    const noFilled = (a, b) => pF[b] - pF[a] === 0;
+    const noEmpty = (a, b) => pE[b] - pE[a] === 0;
+
+    // Forward
+    for (let i = 0; i <= len; i++) fwd[i] = noFilled(0, i) ? 1 : 0;
+    for (let k = 1; k <= n; k++) {
+      const cl = clues[k - 1];
+      const base = k * (len + 1);
+      const prev = (k - 1) * (len + 1);
+      for (let i = 0; i <= len; i++) fwd[base + i] = 0;
+      for (let end = cl; end <= len; end++) {
+        if (line[end - 1] !== EMPTY && fwd[base + end - 1]) fwd[base + end] = 1;
+        const start = end - cl;
+        if (noEmpty(start, end)) {
+          const ok = k === 1
+            ? fwd[start]
+            : (start >= 1 && line[start - 1] !== FILLED && fwd[prev + start - 1]);
+          if (ok) fwd[base + end] = 1;
+        }
+      }
+    }
+    if (!fwd[n * (len + 1) + len]) return false;
+
+    // Backward
+    for (let i = 0; i <= len; i++) bwd[n * (len + 1) + i] = noFilled(i, len) ? 1 : 0;
+    for (let k = n - 1; k >= 0; k--) {
+      const cl = clues[k];
+      const base = k * (len + 1);
+      const next = (k + 1) * (len + 1);
+      for (let i = 0; i <= len; i++) bwd[base + i] = 0;
+      for (let start = len - cl; start >= 0; start--) {
+        if (start < len && line[start] !== EMPTY && bwd[base + start + 1]) bwd[base + start] = 1;
+        const end = start + cl;
+        if (noEmpty(start, end)) {
+          const ok = k === n - 1
+            ? bwd[n * (len + 1) + end]
+            : (end < len && line[end] !== FILLED && bwd[next + end + 1]);
+          if (ok) bwd[base + start] = 1;
+        }
+      }
+    }
+
+    // Possible fill / empty
+    canFill.fill(0, 0, len);
+    canEmpty.fill(0, 0, len);
+    for (let k = 0; k < n; k++) {
+      const cl = clues[k];
+      for (let start = 0; start + cl <= len; start++) {
+        if (!noEmpty(start, start + cl)) continue;
+        const leftOk = k === 0
+          ? fwd[start]
+          : (start >= 1 && line[start - 1] !== FILLED && fwd[k * (len + 1) + start - 1]);
+        if (!leftOk) continue;
+        const end = start + cl;
+        const rightOk = k === n - 1
+          ? bwd[n * (len + 1) + end]
+          : (end < len && line[end] !== FILLED && bwd[(k + 1) * (len + 1) + end + 1]);
+        if (rightOk) {
+          for (let i = start; i < end; i++) canFill[i] = 1;
+        }
+      }
+    }
+    for (let i = 0; i < len; i++) {
+      if (line[i] === FILLED) continue;
+      for (let k = 0; k <= n; k++) {
+        if (fwd[k * (len + 1) + i] && bwd[k * (len + 1) + i + 1]) {
+          canEmpty[i] = 1;
+          break;
+        }
+      }
+    }
+
+    for (let i = 0; i < len; i++) {
+      const mustFill = canFill[i] || line[i] === FILLED;
+      const mustEmpty = canEmpty[i] || line[i] === EMPTY;
+      if (!mustFill && !mustEmpty) return false;
+      out[i] = mustFill && !mustEmpty ? FILLED : !mustFill && mustEmpty ? EMPTY : UNKNOWN;
+    }
+    return true;
+  }
+}
+
+class NonogramSolver {
+  constructor(puzzle) {
+    this.puzzle = puzzle;
+    this.ls = new LineSolver(Math.max(puzzle.W, puzzle.H));
+    this.lineBuf = new Int8Array(Math.max(puzzle.W, puzzle.H));
+    this.outBuf = new Int8Array(Math.max(puzzle.W, puzzle.H));
+    this.work = 0;
+    this.rowUnknown = new Int16Array(puzzle.H);
+    this.colUnknown = new Int16Array(puzzle.W);
+  }
+
+  init(grid) {
+    this.rowUnknown.fill(0);
+    this.colUnknown.fill(0);
+    for (let i = 0; i < grid.length; i++) {
+      if (grid[i] === UNKNOWN) {
+        this.rowUnknown[Math.floor(i / this.puzzle.W)]++;
+        this.colUnknown[i % this.puzzle.W]++;
+      }
+    }
+  }
+
+  matchLine(line, len, clues) {
+    let count = 0, idx = 0;
+    for (let i = 0; i < len; i++) {
+      if (line[i] === FILLED) count++;
+      else if (count) {
+        if (idx >= clues.length || clues[idx] !== count) return false;
+        idx++;
+        count = 0;
+      }
+    }
+    if (count) {
+      if (idx >= clues.length || clues[idx] !== count) return false;
+      idx++;
+    }
+    return idx === clues.length;
+  }
+
+  propagate(grid) {
+    const { puzzle, ls, lineBuf, outBuf } = this;
+    const { W, H, rows, cols } = puzzle;
+    const dirtyRows = new Uint8Array(H).fill(1);
+    const dirtyCols = new Uint8Array(W).fill(1);
+    const changes = [];
+
+    for (;;) {
+      let changed = false;
+
+      // Rows
+      for (let r = 0; r < H; r++) {
+        if (!dirtyRows[r]) continue;
+        dirtyRows[r] = 0;
+        let unknowns = 0;
+        for (let c = 0; c < W; c++) {
+          lineBuf[c] = grid[r * W + c];
+          if (lineBuf[c] === UNKNOWN) unknowns++;
+        }
+        if (unknowns === 0) {
+          if (!this.matchLine(lineBuf, W, rows[r])) return { status: 'contradiction', changes };
+          continue;
+        }
+        this.work++;
+        if (!ls.solve(lineBuf, W, rows[r], outBuf)) return { status: 'contradiction', changes };
+        for (let c = 0; c < W; c++) {
+          if (outBuf[c] !== lineBuf[c]) {
+            const pos = r * W + c;
+            changes.push([pos, grid[pos]]);
+            if (grid[pos] === UNKNOWN) {
+              this.rowUnknown[r]--;
+              this.colUnknown[c]--;
+            }
+            grid[pos] = outBuf[c];
+            dirtyCols[c] = 1;
+            changed = true;
+          }
+        }
+      }
+
+      // Columns
+      for (let c = 0; c < W; c++) {
+        if (!dirtyCols[c]) continue;
+        dirtyCols[c] = 0;
+        let unknowns = 0;
+        for (let r = 0; r < H; r++) {
+          lineBuf[r] = grid[r * W + c];
+          if (lineBuf[r] === UNKNOWN) unknowns++;
+        }
+        if (unknowns === 0) {
+          if (!this.matchLine(lineBuf, H, cols[c])) return { status: 'contradiction', changes };
+          continue;
+        }
+        this.work++;
+        if (!ls.solve(lineBuf, H, cols[c], outBuf)) return { status: 'contradiction', changes };
+        for (let r = 0; r < H; r++) {
+          if (outBuf[r] !== lineBuf[r]) {
+            const pos = r * W + c;
+            changes.push([pos, grid[pos]]);
+            if (grid[pos] === UNKNOWN) {
+              this.rowUnknown[r]--;
+              this.colUnknown[c]--;
+            }
+            grid[pos] = outBuf[r];
+            dirtyRows[r] = 1;
+            changed = true;
+          }
+        }
+      }
+
+      if (!changed) break;
+    }
+
+    for (let i = 0; i < grid.length; i++) {
+      if (grid[i] === UNKNOWN) return { status: 'incomplete', changes };
+    }
+    return { status: verify(puzzle, grid) ? 'solved' : 'contradiction', changes };
+  }
+
+  undo(grid, changes) {
+    for (let i = changes.length - 1; i >= 0; i--) {
+      const [pos, old] = changes[i];
+      if (old === UNKNOWN && grid[pos] !== UNKNOWN) {
+        this.rowUnknown[Math.floor(pos / this.puzzle.W)]++;
+        this.colUnknown[pos % this.puzzle.W]++;
+      }
+      grid[pos] = old;
+    }
+  }
+
+  mostConstrainedCell(grid) {
+    const { W, H } = this.puzzle;
+    let best = -1;
+    let bestScore = Infinity;
+    for (let r = 0; r < H; r++) {
+      const ru = this.rowUnknown[r];
+      if (!ru) continue;
+      for (let c = 0; c < W; c++) {
+        if (grid[r * W + c] !== UNKNOWN) continue;
+        const cu = this.colUnknown[c];
+        const score = Math.min(ru, cu) * 10000 + ru * cu;
+        if (score < bestScore) {
+          bestScore = score;
+          best = r * W + c;
+          if (Math.min(ru, cu) === 1) return best;
+        }
+      }
+    }
+    return best;
+  }
+
+  search(grid, workLimit) {
+    if (this.work > workLimit) return null;
+    const res = this.propagate(grid);
+    if (res.status === 'solved') return grid;
+    if (res.status === 'contradiction') {
+      this.undo(grid, res.changes);
+      return null;
+    }
+
+    const cell = this.mostConstrainedCell(grid);
+    if (cell < 0) {
+      this.undo(grid, res.changes);
+      return null;
+    }
+
+    const r = Math.floor(cell / this.puzzle.W);
+    const c = cell % this.puzzle.W;
+    const old = grid[cell];
+    this.rowUnknown[r]--;
+    this.colUnknown[c]--;
+
+    for (const tryVal of [FILLED, EMPTY]) {
+      grid[cell] = tryVal;
+      const found = this.search(grid, workLimit);
+      if (found) return found;
+    }
+
+    grid[cell] = old;
+    this.rowUnknown[r]++;
+    this.colUnknown[c]++;
+    this.undo(grid, res.changes);
+    return null;
+  }
+
+  solve(workLimit = 5_000_000) {
+    this.work = 0;
+    const grid = new Int8Array(this.puzzle.W * this.puzzle.H);
+    this.init(grid);
+    return this.search(grid, workLimit);
+  }
+}
+
+if (require.main === module) {
+  const input = require('fs').readFileSync(0, 'utf8');
+  try {
+    const puzzle = readPuzzle(input);
+    const solver = new NonogramSolver(puzzle);
+    const result = solver.solve();
+    if (!result) process.exit(1);
+    process.stdout.write(gridText(puzzle, result) + '\n');
+  } catch {
+    process.exit(1);
+  }
+}
+
+module.exports = {
+  NonogramSolver,
+  readPuzzle,
+  verify,
+  gridText,
+};
