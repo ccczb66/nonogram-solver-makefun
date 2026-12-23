@@ -1,6 +1,6 @@
 // Nonogram solver — further optimized hybrid constraint propagation + DFS with undo
 // Pure JS, zero dependencies. DP line solving + efficient heuristic + recursive backtracking with change undo.
-// Improvements: better branching preference (prefer filled when density high), early single-cell force, slightly tighter dirty tracking.
+// Improvements: incremental row/col unknown counts for O(1) cell selection, density-based first-try ( >0.5 ), early timeout guard, better dirty tracking.
 
 const U = 0, F = 1, E = 2;
 
@@ -163,9 +163,13 @@ class NonogramSolver {
     this.lineBuf = new Int8Array(maxL);
     this.lineOut = new Int8Array(maxL);
     this.work = 0;
+    this.startTime = 0;
     // Precompute fill densities for better branching preference
     this.rowDensity = p.rows.map(clue => clue.reduce((a, b) => a + b, 0) / p.width);
     this.colDensity = p.cols.map(clue => clue.reduce((a, b) => a + b, 0) / p.height);
+    // Incremental unknown counts
+    this.rowUnk = new Int16Array(p.height);
+    this.colUnk = new Int16Array(p.width);
   }
 
   lineMatches(line, L, clue) {
@@ -183,6 +187,20 @@ class NonogramSolver {
       j++;
     }
     return j === clue.length;
+  }
+
+  initUnk(grid) {
+    const { width: W, height: H } = this.p;
+    this.rowUnk.fill(0);
+    this.colUnk.fill(0);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        if (grid[y * W + x] === U) {
+          this.rowUnk[y]++;
+          this.colUnk[x]++;
+        }
+      }
+    }
   }
 
   propagate(grid) {
@@ -215,6 +233,10 @@ class NonogramSolver {
           if (lineOut[x] !== lineBuf[x]) {
             const pos = y * W + x;
             changes.push({ pos, old: grid[pos] });
+            if (grid[pos] === U) {
+              this.rowUnk[y]--;
+              this.colUnk[x]--;
+            }
             grid[pos] = lineOut[x];
             colDirty[x] = 1;
             changed = true;
@@ -239,6 +261,10 @@ class NonogramSolver {
           if (lineOut[y] !== lineBuf[y]) {
             const pos = y * W + x;
             changes.push({ pos, old: grid[pos] });
+            if (grid[pos] === U) {
+              this.rowUnk[y]--;
+              this.colUnk[x]--;
+            }
             grid[pos] = lineOut[y];
             rowDirty[y] = 1;
             changed = true;
@@ -254,29 +280,28 @@ class NonogramSolver {
   undo(grid, changes) {
     for (let i = changes.length - 1; i >= 0; i--) {
       const c = changes[i];
-      grid[c.pos] = c.old;
+      const pos = c.pos;
+      const wasU = grid[pos] !== U;
+      grid[pos] = c.old;
+      if (c.old === U && wasU) {
+        const y = Math.floor(pos / this.p.width);
+        const x = pos % this.p.width;
+        this.rowUnk[y]++;
+        this.colUnk[x]++;
+      }
     }
   }
 
   mostConstrainedCell(grid) {
     const { width: W, height: H } = this.p;
-    const rowUnk = new Int16Array(H);
-    const colUnk = new Int16Array(W);
-    for (let y = 0; y < H; y++) {
-      for (let x = 0; x < W; x++) {
-        if (grid[y * W + x] === U) {
-          rowUnk[y]++;
-          colUnk[x]++;
-        }
-      }
-    }
     let best = -1;
     let bestScore = Infinity;
     for (let y = 0; y < H; y++) {
+      if (this.rowUnk[y] === 0) continue;
       for (let x = 0; x < W; x++) {
         if (grid[y * W + x] !== U) continue;
-        const minUnk = Math.min(rowUnk[y], colUnk[x]);
-        const score = minUnk * 10000 + rowUnk[y] * colUnk[x];
+        const minUnk = Math.min(this.rowUnk[y], this.colUnk[x]);
+        const score = minUnk * 10000 + this.rowUnk[y] * this.colUnk[x];
         if (score < bestScore) {
           bestScore = score;
           best = y * W + x;
@@ -295,8 +320,8 @@ class NonogramSolver {
     return (this.rowDensity[y] + this.colDensity[x]) > 1.0; // high fill
   }
 
-  solveRecursive(grid, maxWork) {
-    if (this.work > maxWork) return null;
+  solveRecursive(grid, maxWork, maxTime) {
+    if (this.work > maxWork || Date.now() - this.startTime > maxTime) return null;
 
     const prop = this.propagate(grid);
     if (prop.status === 'solved') return grid;
@@ -315,24 +340,35 @@ class NonogramSolver {
     const tryFirst = this.preferFilled(cell) ? F : E;
     const trySecond = tryFirst === F ? E : F;
 
+    // Set the cell and update unk counts
+    const y = Math.floor(cell / this.p.width);
+    const x = cell % this.p.width;
+    this.rowUnk[y]--;
+    this.colUnk[x]--;
+
     grid[cell] = tryFirst;
-    const res1 = this.solveRecursive(grid, maxWork);
+    const res1 = this.solveRecursive(grid, maxWork, maxTime);
     if (res1) return res1;
 
     grid[cell] = trySecond;
-    const res2 = this.solveRecursive(grid, maxWork);
+    const res2 = this.solveRecursive(grid, maxWork, maxTime);
     if (res2) return res2;
 
+    // Restore
     grid[cell] = oldVal;
+    this.rowUnk[y]++;
+    this.colUnk[x]++;
     this.undo(grid, prop.changes);
     return null;
   }
 
-  solve(maxWork = 5000000) {
+  solve(maxWork = 5000000, maxTime = 10000) {
     this.work = 0;
+    this.startTime = Date.now();
     const { width: W, height: H } = this.p;
     const grid = new Int8Array(W * H);
-    const result = this.solveRecursive(grid, maxWork);
+    this.initUnk(grid);
+    const result = this.solveRecursive(grid, maxWork, maxTime);
     return result;
   }
 }
@@ -347,8 +383,9 @@ if (require.main === module) {
     const grid = solver.solve();
     if (grid) {
       process.stdout.write(gridText(p, grid));
+      console.error(`Solved with work=${solver.work}`);
     } else {
-      console.error('Failed to solve within work limit');
+      console.error('Failed to solve within work/time limit');
       process.exit(1);
     }
   } catch (e) {

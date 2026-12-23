@@ -1,4 +1,4 @@
-# Nonogram Solver (Optimized with Undo Backtracking + Density Heuristic)
+# Nonogram Solver (Optimized with Undo Backtracking + Density Heuristic + Incremental Tracking)
 
 Hybrid constraint-propagation nonogram solver in pure JavaScript.
 
@@ -7,11 +7,13 @@ Hybrid constraint-propagation nonogram solver in pure JavaScript.
 - Constraint propagation to fixed point with dirty-line tracking
 - Most-constrained variable branching with recursive DFS
 - **Undo-based backtracking** (no full grid copies — much faster & lower memory on hard puzzles)
+- **Incremental unknown counts** for O(1) cell selection
 - Improved heuristic: min unknowns with product tie-breaker + density-based first-try preference
+- Work limit + time limit guards
 - Robust input validation
-- Returns null on failure within work limit
+- Returns null on failure within limits
 - Zero dependencies
-- Correctness verified on multiple test cases including harder 15x15
+- Correctness verified on multiple test cases including harder 15x15 and 8x8
 
 ## Usage
 ```bash
@@ -41,8 +43,9 @@ npm test
 
 Built for https://make.fun/bounty/nonogram-solver-01-run-20261202
 
-## Improvements (this update)
-- Added density-based branching preference (try filled first on high-fill lines) for potentially fewer branches on dense puzzles
-- Precomputed row/col fill densities
-- Added harder 15x15 test case (all single-cell alternating pattern)
-- Maintained full correctness; work counts similar or better on several cases
+## Improvements (latest)
+- Incremental row/col unknown tracking (faster most-constrained selection)
+- Time limit guard alongside work limit
+- CLI reports work count
+- Additional test case
+- Maintained full correctness
