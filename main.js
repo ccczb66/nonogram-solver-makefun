@@ -1,5 +1,5 @@
-// Nonogram solver — further optimized hybrid constraint propagation + DFS
-// Pure JS, zero dependencies. DP line solving + efficient heuristic + recursive backtracking with grid snapshots.
+// Nonogram solver — optimized hybrid constraint propagation + DFS with undo
+// Pure JS, zero dependencies. DP line solving + efficient heuristic + recursive backtracking with change undo.
 
 const U = 0, F = 1, E = 2;
 
@@ -181,6 +181,7 @@ class NonogramSolver {
     return j === clue.length;
   }
 
+  // Returns {status, changes: [{pos, oldVal}]} or null on early exit
   propagate(grid) {
     const { p, ls } = this;
     const { width: W, height: H } = p;
@@ -189,6 +190,7 @@ class NonogramSolver {
     const colDirty = new Uint8Array(W);
     rowDirty.fill(1);
     colDirty.fill(1);
+    const changes = [];
 
     for (;;) {
       let changed = false;
@@ -201,14 +203,16 @@ class NonogramSolver {
           if (lineBuf[x] === U) unk++;
         }
         if (unk === 0) {
-          if (!this.lineMatches(lineBuf, W, p.rows[y])) return 'contradiction';
+          if (!this.lineMatches(lineBuf, W, p.rows[y])) return { status: 'contradiction', changes };
           continue;
         }
         this.work++;
-        if (!ls.solve(lineBuf, W, p.rows[y], lineOut)) return 'contradiction';
+        if (!ls.solve(lineBuf, W, p.rows[y], lineOut)) return { status: 'contradiction', changes };
         for (let x = 0; x < W; x++) {
           if (lineOut[x] !== lineBuf[x]) {
-            grid[y * W + x] = lineOut[x];
+            const pos = y * W + x;
+            changes.push({ pos, old: grid[pos] });
+            grid[pos] = lineOut[x];
             colDirty[x] = 1;
             changed = true;
           }
@@ -223,14 +227,16 @@ class NonogramSolver {
           if (lineBuf[y] === U) unk++;
         }
         if (unk === 0) {
-          if (!this.lineMatches(lineBuf, H, p.cols[x])) return 'contradiction';
+          if (!this.lineMatches(lineBuf, H, p.cols[x])) return { status: 'contradiction', changes };
           continue;
         }
         this.work++;
-        if (!ls.solve(lineBuf, H, p.cols[x], lineOut)) return 'contradiction';
+        if (!ls.solve(lineBuf, H, p.cols[x], lineOut)) return { status: 'contradiction', changes };
         for (let y = 0; y < H; y++) {
           if (lineOut[y] !== lineBuf[y]) {
-            grid[y * W + x] = lineOut[y];
+            const pos = y * W + x;
+            changes.push({ pos, old: grid[pos] });
+            grid[pos] = lineOut[y];
             rowDirty[y] = 1;
             changed = true;
           }
@@ -238,8 +244,15 @@ class NonogramSolver {
       }
       if (!changed) break;
     }
-    for (let i = 0; i < grid.length; i++) if (grid[i] === U) return 'stuck';
-    return verify(p, grid) ? 'solved' : 'contradiction';
+    for (let i = 0; i < grid.length; i++) if (grid[i] === U) return { status: 'stuck', changes };
+    return { status: verify(p, grid) ? 'solved' : 'contradiction', changes };
+  }
+
+  undo(grid, changes) {
+    for (let i = changes.length - 1; i >= 0; i--) {
+      const c = changes[i];
+      grid[c.pos] = c.old;
+    }
   }
 
   mostConstrainedCell(grid) {
@@ -259,12 +272,13 @@ class NonogramSolver {
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         if (grid[y * W + x] !== U) continue;
-        // Prefer cells in lines with fewest unknowns; tie-break by product for better constraint
-        const score = Math.min(rowUnk[y], colUnk[x]) * 1000 + rowUnk[y] * colUnk[x];
+        // Prefer cells in lines with fewest unknowns; product tie-breaker
+        const minUnk = Math.min(rowUnk[y], colUnk[x]);
+        const score = minUnk * 10000 + rowUnk[y] * colUnk[x];
         if (score < bestScore) {
           bestScore = score;
           best = y * W + x;
-          if (Math.min(rowUnk[y], colUnk[x]) === 1) return best;
+          if (minUnk === 1) return best; // Immediate force
         }
       }
     }
@@ -273,30 +287,44 @@ class NonogramSolver {
 
   solveRecursive(grid, maxWork) {
     if (this.work > maxWork) return null;
-    const st = this.propagate(grid);
-    if (st === 'solved') return grid;
-    if (st === 'contradiction') return null;
 
+    const prop = this.propagate(grid);
+    if (prop.status === 'solved') return grid;
+    if (prop.status === 'contradiction') {
+      this.undo(grid, prop.changes);
+      return null;
+    }
+
+    // Stuck: branch
     const cell = this.mostConstrainedCell(grid);
-    if (cell < 0) return null;
+    if (cell < 0) {
+      this.undo(grid, prop.changes);
+      return null;
+    }
 
-    // Snapshot for first branch
-    const gF = grid.slice();
-    gF[cell] = F;
-    const resF = this.solveRecursive(gF, maxWork);
+    // Try F first (often more constraining)
+    const oldVal = grid[cell];
+    grid[cell] = F;
+    const resF = this.solveRecursive(grid, maxWork);
     if (resF) return resF;
 
-    // Snapshot for second branch
-    const gE = grid.slice();
-    gE[cell] = E;
-    return this.solveRecursive(gE, maxWork);
+    // Undo branch and try E
+    grid[cell] = E;
+    const resE = this.solveRecursive(grid, maxWork);
+    if (resE) return resE;
+
+    // Restore
+    grid[cell] = oldVal;
+    this.undo(grid, prop.changes);
+    return null;
   }
 
-  solve(maxWork = 2000000) {
+  solve(maxWork = 5000000) {
     this.work = 0;
     const { width: W, height: H } = this.p;
     const grid = new Int8Array(W * H);
-    return this.solveRecursive(grid, maxWork);
+    const result = this.solveRecursive(grid, maxWork);
+    return result;
   }
 }
 
