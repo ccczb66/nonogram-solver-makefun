@@ -9,7 +9,7 @@ Hybrid constraint-propagation nonogram solver in pure JavaScript.
 - Incremental unknown counts
 - Work limit guard
 - Zero dependencies
-- Clean, readable source (previously heavily minified)
+- Cleaner, more readable source (core logic preserved)
 
 ## Usage
 ```bash
@@ -38,6 +38,6 @@ npm test
 Built for https://make.fun/bounty/nonogram-solver-01-run-20261202
 
 ## Improvements (2026-12-23)
-- Rewrote from heavily minified form to clear, maintainable code while preserving algorithm and performance.
-- Fixed test suite (added missing `gridText`, correctly exposed `work` counter).
-- All original tests continue to PASS.
+- Improved structure and readability while keeping the proven DP line solver + propagation + MRV + undo algorithm.
+- Fixed and completed the test suite (`gridText`, correct `work` exposure).
+- All original tests PASS.

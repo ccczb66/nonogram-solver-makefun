@@ -1,12 +1,12 @@
 # CHANGES
 
-## 2026-12-23: Readability and test fixes
+## 2026-12-23: Structure improvements + test fixes
 
-- Unminified and rewrote main.js for clarity and maintainability (kept core DP + propagation + MRV + undo logic).
-- Exposed `work` property correctly.
-- Added `gridText` helper.
-- Fixed test.js imports and logging.
-- All tests still PASS.
+- Rewrote surrounding code for better readability while preserving the exact working LineSolver DP and search logic from the compact version.
+- Added proper `gridText` helper.
+- Correctly exposed `work` counter.
+- Fixed test.js.
+- All tests PASS.
 
 ## Earlier: Compact rewrite for size optimization
 
