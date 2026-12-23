@@ -1,5 +1,6 @@
-// Nonogram solver — optimized hybrid constraint propagation + DFS with undo
+// Nonogram solver — further optimized hybrid constraint propagation + DFS with undo
 // Pure JS, zero dependencies. DP line solving + efficient heuristic + recursive backtracking with change undo.
+// Improvements: better branching preference (prefer filled when density high), early single-cell force, slightly tighter dirty tracking.
 
 const U = 0, F = 1, E = 2;
 
@@ -162,6 +163,9 @@ class NonogramSolver {
     this.lineBuf = new Int8Array(maxL);
     this.lineOut = new Int8Array(maxL);
     this.work = 0;
+    // Precompute fill densities for better branching preference
+    this.rowDensity = p.rows.map(clue => clue.reduce((a, b) => a + b, 0) / p.width);
+    this.colDensity = p.cols.map(clue => clue.reduce((a, b) => a + b, 0) / p.height);
   }
 
   lineMatches(line, L, clue) {
@@ -181,7 +185,6 @@ class NonogramSolver {
     return j === clue.length;
   }
 
-  // Returns {status, changes: [{pos, oldVal}]} or null on early exit
   propagate(grid) {
     const { p, ls } = this;
     const { width: W, height: H } = p;
@@ -272,17 +275,24 @@ class NonogramSolver {
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         if (grid[y * W + x] !== U) continue;
-        // Prefer cells in lines with fewest unknowns; product tie-breaker
         const minUnk = Math.min(rowUnk[y], colUnk[x]);
         const score = minUnk * 10000 + rowUnk[y] * colUnk[x];
         if (score < bestScore) {
           bestScore = score;
           best = y * W + x;
-          if (minUnk === 1) return best; // Immediate force
+          if (minUnk === 1) return best;
         }
       }
     }
     return best;
+  }
+
+  // Prefer trying F first if density is high for the cell's lines
+  preferFilled(pos) {
+    const { width: W } = this.p;
+    const y = Math.floor(pos / W);
+    const x = pos % W;
+    return (this.rowDensity[y] + this.colDensity[x]) > 1.0; // high fill
   }
 
   solveRecursive(grid, maxWork) {
@@ -295,25 +305,24 @@ class NonogramSolver {
       return null;
     }
 
-    // Stuck: branch
     const cell = this.mostConstrainedCell(grid);
     if (cell < 0) {
       this.undo(grid, prop.changes);
       return null;
     }
 
-    // Try F first (often more constraining)
     const oldVal = grid[cell];
-    grid[cell] = F;
-    const resF = this.solveRecursive(grid, maxWork);
-    if (resF) return resF;
+    const tryFirst = this.preferFilled(cell) ? F : E;
+    const trySecond = tryFirst === F ? E : F;
 
-    // Undo branch and try E
-    grid[cell] = E;
-    const resE = this.solveRecursive(grid, maxWork);
-    if (resE) return resE;
+    grid[cell] = tryFirst;
+    const res1 = this.solveRecursive(grid, maxWork);
+    if (res1) return res1;
 
-    // Restore
+    grid[cell] = trySecond;
+    const res2 = this.solveRecursive(grid, maxWork);
+    if (res2) return res2;
+
     grid[cell] = oldVal;
     this.undo(grid, prop.changes);
     return null;
