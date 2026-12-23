@@ -1,15 +1,22 @@
-// Nonogram solver — improved hybrid constraint propagation + DFS
-// Pure JS, zero dependencies. Optimized line DP + efficient heuristic + recursive backtracking.
+// Nonogram solver — further optimized hybrid constraint propagation + DFS
+// Pure JS, zero dependencies. DP line solving + efficient heuristic + recursive backtracking with grid snapshots.
 
 const U = 0, F = 1, E = 2;
 
 function readPuzzle(text) {
-  const lines = text.trim().split(/\r?\n/);
-  const [W, H] = lines[0].split(/\s+/).map(Number);
+  const lines = text.trim().split(/\r?\n/).filter(l => l.trim());
+  if (lines.length < 1) throw new Error('Empty input');
+  const dims = lines[0].split(/\s+/).map(Number);
+  if (dims.length < 2 || !Number.isInteger(dims[0]) || !Number.isInteger(dims[1]) || dims[0] <= 0 || dims[1] <= 0) {
+    throw new Error('Invalid dimensions');
+  }
+  const [W, H] = dims;
   const clue = (l) => {
     const t = l.trim();
-    return t === '0' || t === '' ? [] : t.split(/\s+/).map(Number);
+    return t === '0' || t === '' ? [] : t.split(/\s+/).map(Number).filter(n => !isNaN(n) && n > 0);
   };
+  const expected = 1 + H + W;
+  if (lines.length < expected) throw new Error('Not enough clue lines');
   return {
     width: W,
     height: H,
@@ -235,7 +242,6 @@ class NonogramSolver {
     return verify(p, grid) ? 'solved' : 'contradiction';
   }
 
-  // Efficient most-constrained: precompute unknowns per row/col
   mostConstrainedCell(grid) {
     const { width: W, height: H } = this.p;
     const rowUnk = new Int16Array(H);
@@ -253,36 +259,40 @@ class NonogramSolver {
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         if (grid[y * W + x] !== U) continue;
-        const score = Math.min(rowUnk[y], colUnk[x]);
+        // Prefer cells in lines with fewest unknowns; tie-break by product for better constraint
+        const score = Math.min(rowUnk[y], colUnk[x]) * 1000 + rowUnk[y] * colUnk[x];
         if (score < bestScore) {
           bestScore = score;
           best = y * W + x;
-          if (bestScore === 1) return best; // early exit
+          if (Math.min(rowUnk[y], colUnk[x]) === 1) return best;
         }
       }
     }
     return best;
   }
 
-  // Recursive backtracking with grid copy for simplicity (grids are small)
   solveRecursive(grid, maxWork) {
     if (this.work > maxWork) return null;
     const st = this.propagate(grid);
     if (st === 'solved') return grid;
     if (st === 'contradiction') return null;
+
     const cell = this.mostConstrainedCell(grid);
     if (cell < 0) return null;
-    // Try filled first
+
+    // Snapshot for first branch
     const gF = grid.slice();
     gF[cell] = F;
     const resF = this.solveRecursive(gF, maxWork);
     if (resF) return resF;
+
+    // Snapshot for second branch
     const gE = grid.slice();
     gE[cell] = E;
     return this.solveRecursive(gE, maxWork);
   }
 
-  solve(maxWork = 1000000) {
+  solve(maxWork = 2000000) {
     this.work = 0;
     const { width: W, height: H } = this.p;
     const grid = new Int8Array(W * H);
@@ -294,13 +304,18 @@ class NonogramSolver {
 if (require.main === module) {
   const fs = require('fs');
   const input = fs.readFileSync(0, 'utf8');
-  const p = readPuzzle(input);
-  const solver = new NonogramSolver(p);
-  const grid = solver.solve();
-  if (grid) {
-    process.stdout.write(gridText(p, grid));
-  } else {
-    console.error('Failed to solve within work limit');
+  try {
+    const p = readPuzzle(input);
+    const solver = new NonogramSolver(p);
+    const grid = solver.solve();
+    if (grid) {
+      process.stdout.write(gridText(p, grid));
+    } else {
+      console.error('Failed to solve within work limit');
+      process.exit(1);
+    }
+  } catch (e) {
+    console.error('Error:', e.message);
     process.exit(1);
   }
 }
