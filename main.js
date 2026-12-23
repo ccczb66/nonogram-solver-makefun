@@ -17,12 +17,13 @@ function readPuzzle(text) {
   };
   const expected = 1 + H + W;
   if (lines.length < expected) throw new Error('Not enough clue lines');
-  return {
-    width: W,
-    height: H,
-    rows: lines.slice(1, 1 + H).map(clue),
-    cols: lines.slice(1 + H, 1 + H + W).map(clue),
-  };
+  const rows = lines.slice(1, 1 + H).map(clue);
+  const cols = lines.slice(1 + H, 1 + H + W).map(clue);
+  // Consistency check: total filled cells must match
+  const rowSum = rows.reduce((s, r) => s + r.reduce((a, b) => a + b, 0), 0);
+  const colSum = cols.reduce((s, c) => s + c.reduce((a, b) => a + b, 0), 0);
+  if (rowSum !== colSum) throw new Error(`Clue sums mismatch: rows=${rowSum}, cols=${colSum}`);
+  return { width: W, height: H, rows, cols };
 }
 
 function verify(p, grid) {
@@ -181,7 +182,6 @@ class NonogramSolver {
     return j === clue.length;
   }
 
-  // Returns {status, changes: [{pos, oldVal}]} or null on early exit
   propagate(grid) {
     const { p, ls } = this;
     const { width: W, height: H } = p;
@@ -272,9 +272,10 @@ class NonogramSolver {
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         if (grid[y * W + x] !== U) continue;
-        // Prefer cells in lines with fewest unknowns; product tie-breaker
+        // Prefer cells in lines with fewest unknowns; product tie-breaker; prefer denser lines
         const minUnk = Math.min(rowUnk[y], colUnk[x]);
-        const score = minUnk * 10000 + rowUnk[y] * colUnk[x];
+        const density = (this.p.rows[y].reduce((a,b)=>a+b,0) + this.p.cols[x].reduce((a,b)=>a+b,0));
+        const score = minUnk * 10000 + rowUnk[y] * colUnk[x] - density;
         if (score < bestScore) {
           bestScore = score;
           best = y * W + x;
@@ -295,7 +296,6 @@ class NonogramSolver {
       return null;
     }
 
-    // Stuck: branch
     const cell = this.mostConstrainedCell(grid);
     if (cell < 0) {
       this.undo(grid, prop.changes);
@@ -308,12 +308,10 @@ class NonogramSolver {
     const resF = this.solveRecursive(grid, maxWork);
     if (resF) return resF;
 
-    // Undo branch and try E
     grid[cell] = E;
     const resE = this.solveRecursive(grid, maxWork);
     if (resE) return resE;
 
-    // Restore
     grid[cell] = oldVal;
     this.undo(grid, prop.changes);
     return null;

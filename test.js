@@ -124,6 +124,16 @@ const cases = [
 2 2
 3
 `
+  },
+  {
+    name: 'sum-mismatch',
+    input: `2 2
+1
+1
+1
+2
+`,
+    expectError: true
   }
 ];
 
@@ -133,12 +143,16 @@ for (const c of cases) {
     const p = readPuzzle(c.input);
     const s = new NonogramSolver(p);
     const g = s.solve();
-    const ok = verify(p, g);
+    const ok = g && verify(p, g);
     const ms = Date.now() - start;
     console.log(c.name + ':', ok ? 'PASS' : 'FAIL', `(${ms}ms, work=${s.work})`);
-    if (!ok) console.log(gridText(p, g));
+    if (!ok && g) console.log(gridText(p, g));
   } catch (e) {
-    console.log(c.name + ': ERROR ' + e.message);
+    if (c.expectError) {
+      console.log(c.name + ': PASS (expected error: ' + e.message + ')');
+    } else {
+      console.log(c.name + ': ERROR ' + e.message);
+    }
   }
 }
 console.log('All tests finished');

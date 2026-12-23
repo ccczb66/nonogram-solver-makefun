@@ -7,7 +7,8 @@ Hybrid constraint-propagation nonogram solver in pure JavaScript.
 - Constraint propagation to fixed point with dirty-line tracking
 - Most-constrained variable branching with recursive DFS
 - **Undo-based backtracking** (no full grid copies — much faster & lower memory on hard puzzles)
-- Improved heuristic: min unknowns with product tie-breaker
+- Improved heuristic: min unknowns with product tie-breaker + density preference
+- Clue sum consistency validation on input
 - Robust input validation
 - Returns null on failure within work limit
 - Zero dependencies
@@ -42,8 +43,14 @@ npm test
 Built for https://make.fun/bounty/nonogram-solver-01-run-20261202
 
 ## Improvements (this update)
+- Added clue sum consistency check (row total filled == col total filled) to catch invalid puzzles early
+- Refined branching heuristic with density preference for slightly better search order
+- Added test case for sum mismatch error
+- Updated documentation
+- Maintained full correctness on all existing tests
+
+Previous improvements:
 - Replaced full-grid snapshots with change-undo log for significantly better performance and lower memory usage on puzzles requiring deep backtracking
 - Increased default work limit to 5e6
 - Slightly refined branching heuristic
 - Cleaner propagation return value with change tracking
-- Maintained full correctness on all existing tests
