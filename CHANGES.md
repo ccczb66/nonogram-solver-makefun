@@ -1,5 +1,13 @@
 # CHANGES
 
+## 2026-12-23: Preallocated buffers + input validation + refined heuristic
+
+### Improvements
+- LineSolver now preallocates prefF/prefE/fwd/bwd/canF/canE arrays (reused across calls). Reduces GC pressure; observed ~3x faster wall-clock on the 15x15 test case (64ms → ~20ms).
+- Input validation now rejects puzzles where sum of row clues ≠ sum of column clues (quick inconsistency check).
+- Density preference refined from (row+col > 1.0) to average density > 0.5 (equivalent for the decision, cleaner).
+- All previous tests continue to PASS with identical or better work counts.
+
 ## 2026-12-23: Density-preferenced branching
 
 ### Before
