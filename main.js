@@ -1,5 +1,5 @@
-// Nonogram solver — improved hybrid constraint propagation + DFS + probing
-// Pure JS, zero dependencies. Optimized line DP + smart branching.
+// Nonogram solver — improved hybrid constraint propagation + DFS
+// Pure JS, zero dependencies. Optimized line DP + efficient heuristic + recursive backtracking.
 
 const U = 0, F = 1, E = 2;
 
@@ -57,7 +57,6 @@ class LineSolver {
     this.maxL = maxL;
   }
 
-  // Standard DP: compute possible positions for each block
   solve(line, L, clue, out) {
     const k = clue.length;
     if (k === 0) {
@@ -68,7 +67,6 @@ class LineSolver {
       return true;
     }
 
-    // Prefixed sums for quick checks
     const prefF = new Int32Array(L + 1);
     const prefE = new Int32Array(L + 1);
     for (let i = 0; i < L; i++) {
@@ -78,7 +76,6 @@ class LineSolver {
     const noF = (a, b) => prefF[b] - prefF[a] === 0;
     const noE = (a, b) => prefE[b] - prefE[a] === 0;
 
-    // Forward: can we place first j blocks ending at or before i
     const fwd = new Uint8Array((k + 1) * (L + 1));
     for (let i = 0; i <= L; i++) fwd[i] = noF(0, i) ? 1 : 0;
     for (let j = 1; j <= k; j++) {
@@ -87,9 +84,7 @@ class LineSolver {
       const prev = (j - 1) * (L + 1);
       for (let i = 0; i <= L; i++) fwd[base + i] = 0;
       for (let i = len; i <= L; i++) {
-        // Skip a cell
         if (line[i - 1] !== F && fwd[base + i - 1]) fwd[base + i] = 1;
-        // Place block ending at i
         const s = i - len;
         if (noE(s, i) && (j === 1 ? fwd[s] : (s >= 1 && line[s - 1] !== F && fwd[prev + s - 1]))) {
           fwd[base + i] = 1;
@@ -98,7 +93,6 @@ class LineSolver {
     }
     if (!fwd[k * (L + 1) + L]) return false;
 
-    // Backward
     const bwd = new Uint8Array((k + 1) * (L + 1));
     for (let i = 0; i <= L; i++) bwd[k * (L + 1) + i] = noF(i, L) ? 1 : 0;
     for (let j = k - 1; j >= 0; j--) {
@@ -107,9 +101,7 @@ class LineSolver {
       const next = (j + 1) * (L + 1);
       for (let i = L; i >= 0; i--) bwd[base + i] = 0;
       for (let i = L - len; i >= 0; i--) {
-        // Skip
         if (i < L && line[i] !== F && bwd[base + i + 1]) bwd[base + i] = 1;
-        // Place starting at i
         const e = i + len;
         if (noE(i, e) && (j === k - 1 ? bwd[k * (L + 1) + e] : (e < L && line[e] !== F && bwd[next + e + 1]))) {
           bwd[base + i] = 1;
@@ -117,11 +109,9 @@ class LineSolver {
       }
     }
 
-    // Collect possible fills
     const canF = new Uint8Array(L);
     const canE = new Uint8Array(L);
 
-    // For each possible block placement
     for (let j = 0; j < k; j++) {
       const len = clue[j];
       for (let s = 0; s + len <= L; s++) {
@@ -135,7 +125,6 @@ class LineSolver {
       }
     }
 
-    // Can empty
     for (let c = 0; c < L; c++) {
       if (line[c] === F) continue;
       for (let j = 0; j <= k; j++) {
@@ -246,47 +235,58 @@ class NonogramSolver {
     return verify(p, grid) ? 'solved' : 'contradiction';
   }
 
+  // Efficient most-constrained: precompute unknowns per row/col
   mostConstrainedCell(grid) {
     const { width: W, height: H } = this.p;
+    const rowUnk = new Int16Array(H);
+    const colUnk = new Int16Array(W);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        if (grid[y * W + x] === U) {
+          rowUnk[y]++;
+          colUnk[x]++;
+        }
+      }
+    }
     let best = -1;
     let bestScore = Infinity;
-    // Score by min unknowns in row or col
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         if (grid[y * W + x] !== U) continue;
-        let rowUnk = 0, colUnk = 0;
-        for (let xx = 0; xx < W; xx++) if (grid[y * W + xx] === U) rowUnk++;
-        for (let yy = 0; yy < H; yy++) if (grid[yy * W + x] === U) colUnk++;
-        const score = Math.min(rowUnk, colUnk);
+        const score = Math.min(rowUnk[y], colUnk[x]);
         if (score < bestScore) {
           bestScore = score;
           best = y * W + x;
+          if (bestScore === 1) return best; // early exit
         }
       }
     }
     return best;
   }
 
-  solve(maxWork = 500000) {
+  // Recursive backtracking with grid copy for simplicity (grids are small)
+  solveRecursive(grid, maxWork) {
+    if (this.work > maxWork) return null;
+    const st = this.propagate(grid);
+    if (st === 'solved') return grid;
+    if (st === 'contradiction') return null;
+    const cell = this.mostConstrainedCell(grid);
+    if (cell < 0) return null;
+    // Try filled first
+    const gF = grid.slice();
+    gF[cell] = F;
+    const resF = this.solveRecursive(gF, maxWork);
+    if (resF) return resF;
+    const gE = grid.slice();
+    gE[cell] = E;
+    return this.solveRecursive(gE, maxWork);
+  }
+
+  solve(maxWork = 1000000) {
     this.work = 0;
     const { width: W, height: H } = this.p;
-    const stack = [new Int8Array(W * H)];
-    while (stack.length) {
-      if (this.work > maxWork) break;
-      const grid = stack.pop();
-      const st = this.propagate(grid);
-      if (st === 'solved') return grid;
-      if (st === 'contradiction') continue;
-      const cell = this.mostConstrainedCell(grid);
-      if (cell < 0) continue;
-      // Prefer filled
-      const gF = grid.slice();
-      gF[cell] = F;
-      const gE = grid.slice();
-      gE[cell] = E;
-      stack.push(gE, gF);
-    }
-    return null; // unsolved
+    const grid = new Int8Array(W * H);
+    return this.solveRecursive(grid, maxWork);
   }
 }
 

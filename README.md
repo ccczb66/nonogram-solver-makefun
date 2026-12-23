@@ -5,8 +5,9 @@ Hybrid constraint-propagation nonogram solver in pure JavaScript.
 ## Features
 - Fast DP-based line solver (forward/backward placement tables)
 - Constraint propagation to fixed point
-- Most-constrained variable branching with DFS (improved heuristic)
-- Returns null on failure within work limit (instead of incorrect grid)
+- Most-constrained variable branching with recursive DFS (optimized heuristic with early exit)
+- Efficient unknown counting for cell selection
+- Returns null on failure within work limit
 - Zero dependencies
 - Correctness verified on multiple test cases
 
@@ -38,8 +39,8 @@ npm test
 
 Built for https://make.fun/bounty/nonogram-solver-01-run-20261202
 
-## Improvements
-- Refined LineSolver DP transitions for clarity and correctness
-- Better cell selection heuristic (min unknowns across row/col)
-- Explicit failure handling (returns null)
-- Increased work limit
+## Improvements (this update)
+- Optimized mostConstrainedCell: precompute row/col unknowns in O(WH), early exit on score=1
+- Switched to recursive backtracking (cleaner, still efficient for typical sizes)
+- Increased default work limit
+- Minor cleanups
