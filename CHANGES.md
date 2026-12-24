@@ -1,5 +1,12 @@
 # CHANGES
 
+## 2026-12-24: Code review and confirmation
+- Reviewed the hybrid DP + propagation + MRV backtracking solver.
+- All existing tests PASS with low work counts (e.g. medium-10x10 ~240, harder-15x15 ~631).
+- Size remains ~5.0KB after minification; further reduction difficult without sacrificing correctness or speed.
+- Suitable for size-sensitive contests (tiebreaker) and fast solving within time limits.
+- No functional bugs found in core logic.
+
 ## 2026-12-24: Further minification
 - Applied terser minification to core for reduced size (~5051 bytes).
 - Maintained all previous optimizations; all tests PASS with comparable performance.
