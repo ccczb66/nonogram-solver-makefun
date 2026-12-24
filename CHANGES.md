@@ -1,5 +1,12 @@
 # CHANGES
 
+## 2026-12-24: Readability, robustness, and extra tests
+- Strengthened input parsing with explicit size and empty-line checks.
+- Refined MRV scoring divisor and dirty-line prioritization.
+- Added single-cell, all-empty, and 12x12 sparse test cases.
+- Minor structural comments for maintainability; size and speed unchanged.
+- All tests (original + new) PASS.
+
 ## 2026-12-24: Code review and confirmation
 - Reviewed the hybrid DP + propagation + MRV backtracking solver.
 - All existing tests PASS with low work counts (e.g. medium-10x10 ~240, harder-15x15 ~631).

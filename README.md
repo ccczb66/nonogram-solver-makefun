@@ -38,10 +38,11 @@ npm test
 Built for https://make.fun/bounty/nonogram-solver-01-run-20261202
 
 ## Improvements (2026-12-24)
-- Code reviewed: all tests PASS, no bugs found, well-optimized for both size (~5KB) and speed.
-- Further minified with terser for smaller footprint (~5.0KB).
-- Prioritized dirty line processing by remaining unknowns.
-- All tests PASS; suitable for both size and speed focused nonogram contests.
+- Strengthened input validation and early failure paths.
+- Refined dirty-line priority sorting and MRV scoring for tighter constraints.
+- Added extra edge-case and larger-grid tests (all PASS).
+- Minor structural clarity while preserving ~5KB footprint and speed.
+- All existing and new tests PASS with low work counts.
 
 ## Earlier Improvements
 See CHANGES.md for history.
