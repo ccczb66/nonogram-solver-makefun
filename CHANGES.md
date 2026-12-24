@@ -1,5 +1,9 @@
 # CHANGES
 
+## 2026-12-24: Minor heuristic refinement
+- Adjusted MRV score to include a small (ru + cu)/10 term for slightly better tie-breaking on medium grids.
+- All existing tests continue to PASS with comparable or better timings.
+
 ## 2026-12-24: Heuristic and robustness tweaks
 - Simplified and tuned MRV scoring for slightly better branching decisions.
 - Raised default work limit to 20M for harder puzzles.

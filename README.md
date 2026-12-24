@@ -38,6 +38,10 @@ npm test
 Built for https://make.fun/bounty/nonogram-solver-01-run-20261202
 
 ## Improvements (2026-12-24)
+- Further refined MRV score with a light density term for better decisions on ties.
+- All tests PASS; minor improvements on medium-size puzzles.
+
+## Earlier Improvements (2026-12-24)
 - Tuned MRV heuristic and raised work limit for better handling of medium/hard puzzles.
 - Prefer fill-first branching; reused dirty arrays maintained.
 - All tests PASS with similar or better performance.
