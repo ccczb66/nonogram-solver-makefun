@@ -38,7 +38,7 @@ npm test
 Built for https://make.fun/bounty/nonogram-solver-01-run-20261202
 
 ## Improvements (2026-12-24)
-- Further refined MRV score with a light density term for better decisions on ties.
+- Further refined MRV score with ru*cu product term for better decisions on ties.
 - All tests PASS; minor improvements on medium-size puzzles.
 
 ## Earlier Improvements (2026-12-24)

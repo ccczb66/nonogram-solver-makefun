@@ -31,3 +31,7 @@
 - Rewrote core to more compact form and minified (main.js ~4.7KB from ~12KB).
 - Preserved DP line solver, propagation, MRV heuristic, undo backtracking.
 - All tests PASS; suitable for size-tiebreaker contests.
+
+## 2026-12-24: Heuristic refinement with product term
+- Changed MRV score to mn*1000 + ru*cu + (ru+cu)/5 for better preference of balanced constrained lines.
+- All tests PASS with identical or similar work counts.
