@@ -1,5 +1,10 @@
 # CHANGES
 
+## 2026-12-24: Prioritized line processing
+- In propagation, collect dirty rows/cols and sort by remaining unknowns before solving. Prefers tighter constraints first.
+- Slight work reduction on medium-10x10 (241 -> 240); all tests PASS with comparable or better times.
+- Size increase ~180 bytes; still compact.
+
 ## 2026-12-24: Minor heuristic refinement
 - Adjusted MRV score to include a small (ru + cu)/10 term for slightly better tie-breaking on medium grids.
 - All existing tests continue to PASS with comparable or better timings.
