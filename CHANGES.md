@@ -1,5 +1,9 @@
 # CHANGES
 
+## 2026-12-24: Allocation reduction
+- Reused dirty tracking Uint8Arrays in Solver to avoid per-propagation allocations.
+- Slightly improved runtime on repeated solves; all tests PASS.
+
 ## 2026-12-24: Performance and robustness
 - Increased default search work limit to 10,000,000.
 - Tuned MRV heuristic for slightly better branching on medium grids.
