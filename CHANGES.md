@@ -1,5 +1,10 @@
 # CHANGES
 
+## 2026-12-24: Performance and robustness
+- Increased default search work limit to 10,000,000.
+- Tuned MRV heuristic for slightly better branching on medium grids.
+- Maintains full compatibility and all tests PASS.
+
 ## 2026-12-23: Test and usability fixes
 
 - Added `gridText` export.
