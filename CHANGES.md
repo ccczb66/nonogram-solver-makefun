@@ -1,5 +1,9 @@
 # CHANGES
 
+## 2026-12-24: Heuristic micro-optimization
+- Adjusted MRV score calculation to use bit-shift for minor speed/size gain.
+- Re-minified; size now ~5.16 KB. All tests continue to PASS with comparable or lower work.
+
 ## 2026-12-24: Readability, robustness, and extra tests
 - Strengthened input parsing with explicit size and empty-line checks.
 - Refined MRV scoring divisor and dirty-line prioritization.
