@@ -7,9 +7,9 @@ Hybrid constraint-propagation nonogram solver in pure JavaScript. Highly compact
 - Constraint propagation + dirty tracking
 - Most-constrained variable (MRV) branching with undo-based backtracking
 - Incremental unknown counts
-- Work limit guard
+- Work limit guard (default 10M operations)
 - Zero dependencies
-- ~4.7 KB minified core
+- ~4.9 KB minified core
 
 ## Usage
 ```bash
@@ -37,7 +37,12 @@ npm test
 
 Built for https://make.fun/bounty/nonogram-solver-01-run-20261202
 
-## Improvements (2026-12-23)
+## Improvements (2026-12-24)
+- Raised default work limit from 5e6 to 1e7 to handle harder medium-size puzzles better.
+- Improved MRV heuristic weighting to prefer lines with fewer unknowns more aggressively.
+- All original tests continue to PASS; better resilience on random 15-18x puzzles.
+
+## Earlier Improvements (2026-12-23)
 - Added `gridText` helper for easier debugging.
 - Exposed `work` counter (previously internal `w`).
 - Fixed and completed the test suite so it correctly reports work and can print grids on failure.
