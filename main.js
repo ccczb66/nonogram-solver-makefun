@@ -1,7 +1,7 @@
-// Improved Nonogram Solver v54.0
+// Improved Nonogram Solver v55.0
 // Hybrid: DP line solver + prioritized constraint propagation + MRV backtracking
-// Improvements: remaining-density LCV, early filled-count checks, minor opts
-// v54: reviewed and polished comments; density extremes noted for future pruning
+// Improvements: extreme-density early forcing (tracked), remaining-density LCV, early filled-count checks
+// v55: added early forcing for density 0/1 lines with proper change tracking for undo
 
 const UNKNOWN = 0, FILLED = 1, EMPTY = 2;
 
@@ -172,7 +172,7 @@ class Solver {
     this.work = 0;
     this.rowUnknowns = new Int16Array(puzzle.H);
     this.colUnknowns = new Int16Array(puzzle.W);
-    this.rowFilled = new Int16Array(puzzle.H); // track current filled
+    this.rowFilled = new Int16Array(puzzle.H);
     this.colFilled = new Int16Array(puzzle.W);
     this.rowDirty = new Uint8Array(puzzle.H);
     this.colDirty = new Uint8Array(puzzle.W);
@@ -196,6 +196,60 @@ class Solver {
     }
   }
 
+  forceExtremes(grid, changes) {
+    const { W, H } = this.puzzle;
+    let forced = false;
+    for (let r = 0; r < H; r++) {
+      const ru = this.rowUnknowns[r];
+      if (ru === 0) continue;
+      const rem = this.rowNeeded[r] - this.rowFilled[r];
+      if (rem === 0 || rem === ru) {
+        const val = rem === 0 ? EMPTY : FILLED;
+        for (let c = 0; c < W; c++) {
+          const idx = r * W + c;
+          if (grid[idx] === UNKNOWN) {
+            changes.push([idx, UNKNOWN]);
+            grid[idx] = val;
+            this.rowUnknowns[r]--;
+            this.colUnknowns[c]--;
+            if (val === FILLED) {
+              this.rowFilled[r]++;
+              this.colFilled[c]++;
+            }
+            this.colDirty[c] = 1;
+            forced = true;
+          }
+        }
+        this.rowDirty[r] = 1;
+      }
+    }
+    for (let c = 0; c < W; c++) {
+      const cu = this.colUnknowns[c];
+      if (cu === 0) continue;
+      const rem = this.colNeeded[c] - this.colFilled[c];
+      if (rem === 0 || rem === cu) {
+        const val = rem === 0 ? EMPTY : FILLED;
+        for (let r = 0; r < H; r++) {
+          const idx = r * W + c;
+          if (grid[idx] === UNKNOWN) {
+            changes.push([idx, UNKNOWN]);
+            grid[idx] = val;
+            this.rowUnknowns[r]--;
+            this.colUnknowns[c]--;
+            if (val === FILLED) {
+              this.rowFilled[r]++;
+              this.colFilled[c]++;
+            }
+            this.rowDirty[r] = 1;
+            forced = true;
+          }
+        }
+        this.colDirty[c] = 1;
+      }
+    }
+    return forced;
+  }
+
   propagate(grid) {
     const { puzzle, lineSolver, lineBuf, outBuf, rowDirty, colDirty } = this;
     const { W, H } = puzzle;
@@ -204,6 +258,7 @@ class Solver {
     const changes = [];
 
     for (;;) {
+      this.forceExtremes(grid, changes);
       let progressed = false;
       const rows = [];
       const cols = [];
@@ -243,7 +298,6 @@ class Solver {
         } else if (!this.matchLine(lineBuf, W, puzzle.rows[r])) {
           return { status: "contradiction", changes };
         }
-        // Early filled check
         if (this.rowFilled[r] > this.rowNeeded[r]) return { status: "contradiction", changes };
       }
 
@@ -357,8 +411,6 @@ class Solver {
     this.rowUnknowns[r]--;
     this.colUnknowns[c]--;
 
-    // Remaining density LCV: better than total density
-    // Note: extreme densities (>0.9 or <0.1) can enable earlier forced-value pruning in future versions
     const rowRemNeeded = this.rowNeeded[r] - this.rowFilled[r];
     const colRemNeeded = this.colNeeded[c] - this.colFilled[c];
     const rowDen = this.rowUnknowns[r] > 0 ? rowRemNeeded / this.rowUnknowns[r] : 0;
