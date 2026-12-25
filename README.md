@@ -38,9 +38,9 @@ npm test
 Built for https://make.fun/bounty/nonogram-solver-01-run-20261202
 
 ## Latest Improvements (2026-12-25)
-- Major refactor for readability: meaningful variable names, extensive comments explaining DP line solver, propagation, and search.
-- Minor optimizations and early-exit in MRV heuristic.
-- Maintained full correctness; all tests PASS with low work counts.
+- Polished line solver comments to clarify the dual "possible filled / possible empty" marking technique.
+- Removed redundant initialization in forward DP.
+- Confirmed all tests PASS with low work counts on medium and large sparse puzzles (20x20 ~1k work).
 - Suitable for both size and speed focused nonogram contests, now easier to maintain and extend.
 
 ## Earlier Improvements
