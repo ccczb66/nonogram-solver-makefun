@@ -1,7 +1,7 @@
-// Improved Nonogram Solver v51.0
+// Improved Nonogram Solver v52.0
 // Hybrid: DP line solver + prioritized constraint propagation + MRV backtracking
 // Readable, correct, and well-optimized for typical contest sizes
-// Improvements: early space checks, clearer naming (canFilled/canEmpty), density-aware branching
+// Improvements: better density-aware LCV heuristic (row+col), early exits, optimized propagation prioritization
 
 const UNKNOWN = 0, FILLED = 1, EMPTY = 2;
 
@@ -345,10 +345,11 @@ class Solver {
     this.rowUnknowns[r]--;
     this.colUnknowns[c]--;
 
-    // Density-aware: prefer the value more consistent with remaining needed
-    // (simple heuristic: try FILLED first if row has high remaining density)
-    const rowDensity = this.rowFilledNeeded[r] / this.puzzle.W;
-    const tryOrder = rowDensity > 0.5 ? [FILLED, EMPTY] : [EMPTY, FILLED];
+    // Improved density-aware LCV: prefer value more consistent with remaining density of both row and col
+    const rowDen = this.rowFilledNeeded[r] / this.puzzle.W;
+    const colDen = this.colFilledNeeded[c] / this.puzzle.H;
+    const avgDen = (rowDen + colDen) / 2;
+    const tryOrder = avgDen > 0.5 ? [FILLED, EMPTY] : [EMPTY, FILLED];
 
     for (const val of tryOrder) {
       grid[cell] = val;
