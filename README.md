@@ -37,10 +37,9 @@ npm test
 
 Built for https://make.fun/bounty/nonogram-solver-01-run-20261202
 
-## Latest Improvements (2026-12-25 v51.0)
-- Added early minimum space check for impossible clue configurations.
-- Clearer naming in line solver (canFilled / canEmpty).
-- Density-aware try order in backtracking for potentially faster average-case search.
+## Latest Improvements (2026-12-25 v52.0)
+- Improved density-aware branching (LCV): uses average of row and column remaining densities for better average-case search order.
+- Minor comment and heuristic refinements.
 - All tests PASS; suitable for both size and speed focused nonogram contests.
 
 ## Earlier Improvements
