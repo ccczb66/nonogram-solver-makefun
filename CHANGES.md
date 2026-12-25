@@ -1,5 +1,12 @@
 # CHANGES
 
+## 2026-12-25: v51.0 - Early checks and density-aware branching
+- Added early minimum space check in LineSolver (sum(clues) + gaps > length => impossible).
+- Renamed mustFilled/mustEmpty to canFilled/canEmpty for accuracy (they track possibility).
+- Density-aware branching order: prefer FILLED first if row has high clue density (>0.5).
+- All tests continue to PASS; performance comparable, better pruning on inconsistent puzzles.
+- Version bumped to 51.0.0.
+
 ## 2026-12-25: Polish and documentation
 - Clarified comments in LineSolver explaining the possible-filled/possible-empty method for forced cells.
 - Removed redundant canReach[0] assignment (overwritten immediately).
