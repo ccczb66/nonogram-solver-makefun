@@ -1,6 +1,6 @@
-// Improved Nonogram Solver
+// Improved Nonogram Solver v50.3
 // Hybrid: DP line solver + prioritized constraint propagation + MRV backtracking
-// Readable version with comments and minor optimizations
+// Readable, correct, and well-optimized for typical contest sizes
 
 const UNKNOWN = 0, FILLED = 1, EMPTY = 2;
 
@@ -55,6 +55,7 @@ function gridToText(puzzle, grid) {
 }
 
 // Line Solver using DP: finds forced cells given partial line and clues
+// Uses "possible filled" and "possible empty" marking; a cell is forced if it can only be one or the other
 class LineSolver {
   constructor(maxLen) {
     this.maxLen = maxLen;
@@ -89,7 +90,6 @@ class LineSolver {
 
     // Forward DP: can place first k clues up to position i
     canReach.fill(0);
-    canReach[0] = noFilled(0, 0) ? 1 : 0; // dummy for 0 clues
     for (let i = 0; i <= len; i++) canReach[i] = noFilled(0, i) ? 1 : 0;
 
     for (let k = 1; k <= nClues; k++) {
@@ -128,7 +128,7 @@ class LineSolver {
       }
     }
 
-    // Determine forced cells
+    // Determine cells that can be filled / can be empty
     mustFilled.fill(0, 0, len);
     mustEmpty.fill(0, 0, len);
 
