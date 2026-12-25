@@ -1,7 +1,7 @@
 {
   "name": "nonogram-solver-makefun",
-  "version": "52.0.0",
-  "description": "Optimized hybrid nonogram solver: DP line solving + propagation + undo-based most-constrained DFS",
+  "version": "53.0.0",
+  "description": "Optimized hybrid nonogram solver: DP line solving + propagation + undo-based most-constrained DFS with remaining-density LCV",
   "main": "main.js",
   "scripts": {
     "start": "node main.js",
