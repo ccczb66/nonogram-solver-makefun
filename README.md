@@ -38,10 +38,8 @@ npm test
 
 Built for https://make.fun/bounty/nonogram-solver-01-run-20261202
 
-## Latest Improvements (2026-12-25 v53.0)
-- Remaining-density LCV: tracks incremental filled counts and uses (remaining needed / remaining unknowns) for row+col average to decide try order.
-- Early contradiction checks when filled exceeds needed during propagation.
-- Correct undo for filled counts.
+## Latest Improvements (2026-12-25 v54.0)
+- Review polish after v53.0: updated version, CHANGELOG, and density extreme notes for future pruning.
 - All tests PASS; suitable for both size and speed focused nonogram contests.
 
 ## Earlier Improvements

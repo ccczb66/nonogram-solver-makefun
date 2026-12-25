@@ -1,5 +1,10 @@
 # CHANGES
 
+## 2026-12-25: v54.0 - Review polish and density notes
+- Updated version after full review of DP + propagation + MRV pipeline.
+- Added notes on extreme density cases for potential future early pruning.
+- All existing tests continue to PASS; performance unchanged.
+- Version bumped to 54.0.0.
 
 ## 2026-12-25: v53.0 - Remaining-density LCV and early checks
 - Track incremental filled counts per row/column.
@@ -8,7 +13,6 @@
 - Updated undo to correctly restore filled counts.
 - All tests PASS; potentially better pruning on mixed-density puzzles.
 - Version bumped to 53.0.0. Size ~13.6 KB.
-
 
 ## 2026-12-25: v52.0 - Better density-aware LCV heuristic
 - Updated branching order to use average of row and column clue densities for more accurate least-constraining value preference.

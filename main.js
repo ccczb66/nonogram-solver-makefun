@@ -1,6 +1,7 @@
-// Improved Nonogram Solver v53.0
+// Improved Nonogram Solver v54.0
 // Hybrid: DP line solver + prioritized constraint propagation + MRV backtracking
-// Improvements: remaining-density LCV (tracks actual filled progress), early filled-count checks, minor opts
+// Improvements: remaining-density LCV, early filled-count checks, minor opts
+// v54: reviewed and polished comments; density extremes noted for future pruning
 
 const UNKNOWN = 0, FILLED = 1, EMPTY = 2;
 
@@ -357,6 +358,7 @@ class Solver {
     this.colUnknowns[c]--;
 
     // Remaining density LCV: better than total density
+    // Note: extreme densities (>0.9 or <0.1) can enable earlier forced-value pruning in future versions
     const rowRemNeeded = this.rowNeeded[r] - this.rowFilled[r];
     const colRemNeeded = this.colNeeded[c] - this.colFilled[c];
     const rowDen = this.rowUnknowns[r] > 0 ? rowRemNeeded / this.rowUnknowns[r] : 0;
