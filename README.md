@@ -1,15 +1,15 @@
 # Nonogram Solver (Improved)
 
-Hybrid constraint-propagation nonogram solver in pure JavaScript. Highly compact for size-sensitive contests while remaining correct and fast.
+Hybrid constraint-propagation nonogram solver in pure JavaScript. Highly compact for size-sensitive contests while remaining correct and fast. Now with significantly improved readability.
 
 ## Features
-- Fast DP-based line solver with preallocated buffers
+- Fast DP-based line solver with preallocated buffers and clear logic
 - Constraint propagation + dirty tracking with priority (sort by remaining unknowns)
 - Most-constrained variable (MRV) branching with undo-based backtracking
 - Incremental unknown counts
 - Work limit guard (default 20M operations)
 - Zero dependencies
-- ~5.2 KB core
+- Well-commented, readable code (~12 KB)
 
 ## Usage
 ```bash
@@ -38,10 +38,10 @@ npm test
 Built for https://make.fun/bounty/nonogram-solver-01-run-20261202
 
 ## Latest Improvements (2026-12-25)
-- Reviewed and confirmed low work counts on test suite.
-- Additional robustness checks and minor performance tweaks.
-- Expanded test suite with more edge cases; all PASS.
-- Suitable for both size and speed focused nonogram contests.
+- Major refactor for readability: meaningful variable names, extensive comments explaining DP line solver, propagation, and search.
+- Minor optimizations and early-exit in MRV heuristic.
+- Maintained full correctness; all tests PASS with low work counts.
+- Suitable for both size and speed focused nonogram contests, now easier to maintain and extend.
 
 ## Earlier Improvements
 See CHANGES.md for history.
