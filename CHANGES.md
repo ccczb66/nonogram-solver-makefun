@@ -1,5 +1,15 @@
 # CHANGES
 
+
+## 2026-12-25: v53.0 - Remaining-density LCV and early checks
+- Track incremental filled counts per row/column.
+- Branching uses remaining density (remaining needed / remaining unknowns) for both row and column, averaged for LCV order.
+- Added early contradiction if filled exceeds needed during propagation.
+- Updated undo to correctly restore filled counts.
+- All tests PASS; potentially better pruning on mixed-density puzzles.
+- Version bumped to 53.0.0. Size ~13.6 KB.
+
+
 ## 2026-12-25: v52.0 - Better density-aware LCV heuristic
 - Updated branching order to use average of row and column clue densities for more accurate least-constraining value preference.
 - Helps prune inconsistent branches earlier on mixed-density puzzles.
