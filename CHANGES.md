@@ -1,5 +1,11 @@
 # CHANGES
 
+## 2026-12-25: v52.0 - Better density-aware LCV heuristic
+- Updated branching order to use average of row and column clue densities for more accurate least-constraining value preference.
+- Helps prune inconsistent branches earlier on mixed-density puzzles.
+- All tests continue to PASS with comparable or slightly better performance.
+- Version bumped to 52.0.0.
+
 ## 2026-12-25: v51.0 - Early checks and density-aware branching
 - Added early minimum space check in LineSolver (sum(clues) + gaps > length => impossible).
 - Renamed mustFilled/mustEmpty to canFilled/canEmpty for accuracy (they track possibility).
