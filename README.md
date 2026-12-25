@@ -6,10 +6,11 @@ Hybrid constraint-propagation nonogram solver in pure JavaScript. Highly compact
 - Fast DP-based line solver with preallocated buffers and clear logic
 - Constraint propagation + dirty tracking with priority (sort by remaining unknowns)
 - Most-constrained variable (MRV) branching with undo-based backtracking
-- Incremental unknown counts
+- Incremental unknown counts and filled counts
+- Remaining-density aware LCV branching
 - Work limit guard (default 20M operations)
 - Zero dependencies
-- Well-commented, readable code (~13 KB)
+- Well-commented, readable code (~13.6 KB)
 
 ## Usage
 ```bash
@@ -37,9 +38,10 @@ npm test
 
 Built for https://make.fun/bounty/nonogram-solver-01-run-20261202
 
-## Latest Improvements (2026-12-25 v52.0)
-- Improved density-aware branching (LCV): uses average of row and column remaining densities for better average-case search order.
-- Minor comment and heuristic refinements.
+## Latest Improvements (2026-12-25 v53.0)
+- Remaining-density LCV: tracks incremental filled counts and uses (remaining needed / remaining unknowns) for row+col average to decide try order.
+- Early contradiction checks when filled exceeds needed during propagation.
+- Correct undo for filled counts.
 - All tests PASS; suitable for both size and speed focused nonogram contests.
 
 ## Earlier Improvements
