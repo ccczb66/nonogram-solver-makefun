@@ -9,7 +9,7 @@ Hybrid constraint-propagation nonogram solver in pure JavaScript. Highly compact
 - Incremental unknown counts
 - Work limit guard (default 20M operations)
 - Zero dependencies
-- Well-commented, readable code (~12 KB)
+- Well-commented, readable code (~13 KB)
 
 ## Usage
 ```bash
@@ -37,11 +37,11 @@ npm test
 
 Built for https://make.fun/bounty/nonogram-solver-01-run-20261202
 
-## Latest Improvements (2026-12-25)
-- Polished line solver comments to clarify the dual "possible filled / possible empty" marking technique.
-- Removed redundant initialization in forward DP.
-- Confirmed all tests PASS with low work counts on medium and large sparse puzzles (20x20 ~1k work).
-- Suitable for both size and speed focused nonogram contests, now easier to maintain and extend.
+## Latest Improvements (2026-12-25 v51.0)
+- Added early minimum space check for impossible clue configurations.
+- Clearer naming in line solver (canFilled / canEmpty).
+- Density-aware try order in backtracking for potentially faster average-case search.
+- All tests PASS; suitable for both size and speed focused nonogram contests.
 
 ## Earlier Improvements
 See CHANGES.md for history.
