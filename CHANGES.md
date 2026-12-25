@@ -1,5 +1,11 @@
 # CHANGES
 
+## 2026-12-25: v55.0 - Extreme-density early forcing
+- Added forceExtremes during propagation: if remaining needed is 0 or equals remaining unknowns on a line, force all UNKNOWN cells accordingly.
+- Changes from forcing are tracked for correct undo in backtracking.
+- Improves pruning on sparse/dense patterns; work counts reduced on several test cases (simple puzzles often 0 work).
+- All tests PASS; size ~15 KB. Version bumped to 55.0.0.
+
 ## 2026-12-25: v54.0 - Review polish and density notes
 - Updated version after full review of DP + propagation + MRV pipeline.
 - Added notes on extreme density cases for potential future early pruning.
