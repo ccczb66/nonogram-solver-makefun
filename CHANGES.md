@@ -1,5 +1,11 @@
 # CHANGES
 
+## 2026-12-25: Major readability refactor
+- Rewrote main.js with clear variable names, detailed comments on DP line solver (forward/backward), propagation with prioritization, and MRV backtracking.
+- Added early exit in most-constrained variable selection when a cell with min(row/col unknowns)=1 is found.
+- All tests continue to PASS with comparable work counts.
+- Code size increased to ~12 KB but vastly more maintainable.
+
 ## 2026-12-25: Further analysis and minor robustness
 - Reviewed core algorithm (DP line solver + prioritized propagation + MRV backtracking).
 - Confirmed all tests PASS with low work counts (medium-10x10 ~240, harder-15x15 ~631).
