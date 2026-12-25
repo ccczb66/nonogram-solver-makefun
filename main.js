@@ -1,7 +1,6 @@
-// Improved Nonogram Solver v52.0
+// Improved Nonogram Solver v53.0
 // Hybrid: DP line solver + prioritized constraint propagation + MRV backtracking
-// Readable, correct, and well-optimized for typical contest sizes
-// Improvements: better density-aware LCV heuristic (row+col), early exits, optimized propagation prioritization
+// Improvements: remaining-density LCV (tracks actual filled progress), early filled-count checks, minor opts
 
 const UNKNOWN = 0, FILLED = 1, EMPTY = 2;
 
@@ -55,14 +54,12 @@ function gridToText(puzzle, grid) {
   ).join("\n");
 }
 
-// Line Solver using DP: finds forced cells given partial line and clues
-// A cell is forced filled if it can be filled and cannot be empty (and vice versa)
 class LineSolver {
   constructor(maxLen) {
     this.maxLen = maxLen;
     this.prefixFilled = new Int32Array(maxLen + 1);
     this.prefixEmpty = new Int32Array(maxLen + 1);
-    this.canReach = new Uint8Array((maxLen + 1) * (maxLen + 1)); // [clueIdx * (len+1) + pos]
+    this.canReach = new Uint8Array((maxLen + 1) * (maxLen + 1));
     this.canReachRev = new Uint8Array((maxLen + 1) * (maxLen + 1));
     this.canFilled = new Uint8Array(maxLen);
     this.canEmpty = new Uint8Array(maxLen);
@@ -78,13 +75,11 @@ class LineSolver {
       return true;
     }
 
-    // Early space check
     let minSpace = clues.reduce((s, c) => s + c, 0) + Math.max(0, nClues - 1);
     if (minSpace > len) return false;
 
     const { prefixFilled, prefixEmpty, canReach, canReachRev, canFilled, canEmpty } = this;
 
-    // Prefix sums for quick checks
     for (let i = 0; i < len; i++) {
       prefixFilled[i + 1] = prefixFilled[i] + (line[i] === FILLED ? 1 : 0);
       prefixEmpty[i + 1] = prefixEmpty[i] + (line[i] === EMPTY ? 1 : 0);
@@ -93,7 +88,6 @@ class LineSolver {
     const noFilled = (s, e) => prefixFilled[e] - prefixFilled[s] === 0;
     const noEmpty = (s, e) => prefixEmpty[e] - prefixEmpty[s] === 0;
 
-    // Forward DP: can place first k clues up to position i
     canReach.fill(0);
     for (let i = 0; i <= len; i++) canReach[i] = noFilled(0, i) ? 1 : 0;
 
@@ -103,9 +97,7 @@ class LineSolver {
       const prev = (k - 1) * (len + 1);
       canReach.fill(0, base, base + len + 1);
       for (let i = clue; i <= len; i++) {
-        // Skip a cell (if not filled)
         if (line[i - 1] !== FILLED && canReach[base + i - 1]) canReach[base + i] = 1;
-        // Place the clue ending at i
         const start = i - clue;
         if (noEmpty(start, i) && (k === 1 ? canReach[start] : (start >= 1 && line[start - 1] !== FILLED && canReach[prev + start - 1]))) {
           canReach[base + i] = 1;
@@ -113,9 +105,8 @@ class LineSolver {
       }
     }
 
-    if (!canReach[nClues * (len + 1) + len]) return false; // impossible
+    if (!canReach[nClues * (len + 1) + len]) return false;
 
-    // Backward DP
     canReachRev.fill(0);
     for (let i = 0; i <= len; i++) canReachRev[nClues * (len + 1) + i] = noFilled(i, len) ? 1 : 0;
 
@@ -133,7 +124,6 @@ class LineSolver {
       }
     }
 
-    // Determine cells that can be filled / can be empty
     canFilled.fill(0, 0, len);
     canEmpty.fill(0, 0, len);
 
@@ -165,7 +155,7 @@ class LineSolver {
     for (let i = 0; i < len; i++) {
       const canF = canFilled[i] || line[i] === FILLED;
       const canE = canEmpty[i] || line[i] === EMPTY;
-      if (!canF && !canE) return false; // contradiction
+      if (!canF && !canE) return false;
       out[i] = canF && !canE ? FILLED : (!canF && canE ? EMPTY : UNKNOWN);
     }
     return true;
@@ -181,20 +171,26 @@ class Solver {
     this.work = 0;
     this.rowUnknowns = new Int16Array(puzzle.H);
     this.colUnknowns = new Int16Array(puzzle.W);
+    this.rowFilled = new Int16Array(puzzle.H); // track current filled
+    this.colFilled = new Int16Array(puzzle.W);
     this.rowDirty = new Uint8Array(puzzle.H);
     this.colDirty = new Uint8Array(puzzle.W);
-    // Precompute expected filled for density
-    this.rowFilledNeeded = puzzle.rows.map(clues => clues.reduce((s, c) => s + c, 0));
-    this.colFilledNeeded = puzzle.cols.map(clues => clues.reduce((s, c) => s + c, 0));
+    this.rowNeeded = puzzle.rows.map(clues => clues.reduce((s, c) => s + c, 0));
+    this.colNeeded = puzzle.cols.map(clues => clues.reduce((s, c) => s + c, 0));
   }
 
   init(grid) {
     this.rowUnknowns.fill(0);
     this.colUnknowns.fill(0);
+    this.rowFilled.fill(0);
+    this.colFilled.fill(0);
     for (let i = 0; i < grid.length; i++) {
       if (grid[i] === UNKNOWN) {
         this.rowUnknowns[i / this.puzzle.W | 0]++;
         this.colUnknowns[i % this.puzzle.W]++;
+      } else if (grid[i] === FILLED) {
+        this.rowFilled[i / this.puzzle.W | 0]++;
+        this.colFilled[i % this.puzzle.W]++;
       }
     }
   }
@@ -213,7 +209,6 @@ class Solver {
       for (let r = 0; r < H; r++) if (rowDirty[r]) rows.push(r);
       for (let c = 0; c < W; c++) if (colDirty[c]) cols.push(c);
 
-      // Prioritize by fewest remaining unknowns
       rows.sort((a, b) => this.rowUnknowns[a] - this.rowUnknowns[b]);
       cols.sort((a, b) => this.colUnknowns[a] - this.colUnknowns[b]);
 
@@ -235,6 +230,10 @@ class Solver {
                 this.rowUnknowns[r]--;
                 this.colUnknowns[c]--;
               }
+              if (outBuf[c] === FILLED) {
+                this.rowFilled[r]++;
+                this.colFilled[c]++;
+              }
               grid[idx] = outBuf[c];
               colDirty[c] = 1;
               progressed = true;
@@ -243,6 +242,8 @@ class Solver {
         } else if (!this.matchLine(lineBuf, W, puzzle.rows[r])) {
           return { status: "contradiction", changes };
         }
+        // Early filled check
+        if (this.rowFilled[r] > this.rowNeeded[r]) return { status: "contradiction", changes };
       }
 
       for (const c of cols) {
@@ -263,6 +264,10 @@ class Solver {
                 this.rowUnknowns[r]--;
                 this.colUnknowns[c]--;
               }
+              if (outBuf[r] === FILLED) {
+                this.rowFilled[r]++;
+                this.colFilled[c]++;
+              }
               grid[idx] = outBuf[r];
               rowDirty[r] = 1;
               progressed = true;
@@ -271,6 +276,7 @@ class Solver {
         } else if (!this.matchLine(lineBuf, H, puzzle.cols[c])) {
           return { status: "contradiction", changes };
         }
+        if (this.colFilled[c] > this.colNeeded[c]) return { status: "contradiction", changes };
       }
 
       if (!progressed) break;
@@ -297,15 +303,20 @@ class Solver {
   undo(grid, changes) {
     for (let i = changes.length - 1; i >= 0; i--) {
       const [idx, prev] = changes[i];
+      const r = idx / this.puzzle.W | 0;
+      const c = idx % this.puzzle.W;
       if (prev === UNKNOWN && grid[idx] !== UNKNOWN) {
-        this.rowUnknowns[idx / this.puzzle.W | 0]++;
-        this.colUnknowns[idx % this.puzzle.W]++;
+        this.rowUnknowns[r]++;
+        this.colUnknowns[c]++;
+      }
+      if (grid[idx] === FILLED && prev !== FILLED) {
+        this.rowFilled[r]--;
+        this.colFilled[c]--;
       }
       grid[idx] = prev;
     }
   }
 
-  // Most constrained cell: fewest unknowns in row/col
   mostConstrained(grid) {
     const { W, H } = this.puzzle;
     let best = -1, bestScore = Infinity;
@@ -319,7 +330,7 @@ class Solver {
         if (score < bestScore) {
           bestScore = score;
           best = r * W + c;
-          if (Math.min(ru, cu) === 1) return best; // early exit
+          if (Math.min(ru, cu) === 1) return best;
         }
       }
     }
@@ -345,16 +356,26 @@ class Solver {
     this.rowUnknowns[r]--;
     this.colUnknowns[c]--;
 
-    // Improved density-aware LCV: prefer value more consistent with remaining density of both row and col
-    const rowDen = this.rowFilledNeeded[r] / this.puzzle.W;
-    const colDen = this.colFilledNeeded[c] / this.puzzle.H;
+    // Remaining density LCV: better than total density
+    const rowRemNeeded = this.rowNeeded[r] - this.rowFilled[r];
+    const colRemNeeded = this.colNeeded[c] - this.colFilled[c];
+    const rowDen = this.rowUnknowns[r] > 0 ? rowRemNeeded / this.rowUnknowns[r] : 0;
+    const colDen = this.colUnknowns[c] > 0 ? colRemNeeded / this.colUnknowns[c] : 0;
     const avgDen = (rowDen + colDen) / 2;
     const tryOrder = avgDen > 0.5 ? [FILLED, EMPTY] : [EMPTY, FILLED];
 
     for (const val of tryOrder) {
+      if (val === FILLED) {
+        this.rowFilled[r]++;
+        this.colFilled[c]++;
+      }
       grid[cell] = val;
       const sol = this.search(grid, workLimit);
       if (sol) return sol;
+      if (val === FILLED) {
+        this.rowFilled[r]--;
+        this.colFilled[c]--;
+      }
     }
 
     grid[cell] = prev;
