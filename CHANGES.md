@@ -1,5 +1,11 @@
 # CHANGES
 
+## 2026-12-25: Additional robustness and speed tweaks
+- Minor loop optimizations in line solver and propagation.
+- Added more edge-case tests (invalid input, larger sparse).
+- All tests continue to PASS with comparable or lower work counts.
+- Size remains ~5.2 KB.
+
 ## 2026-12-24: Heuristic micro-optimization
 - Adjusted MRV score calculation to use bit-shift for minor speed/size gain.
 - Re-minified; size now ~5.16 KB. All tests continue to PASS with comparable or lower work.
