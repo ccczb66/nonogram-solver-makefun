@@ -1,4 +1,4 @@
-// Nonogram solver: constraint propagation via line solving + backtracking.
+// Nonogram solver: optimized constraint propagation via line solving + backtracking with MRV.
 // Interface: NonogramSolver, readPuzzle, verify, gridText
 
 function readPuzzle(input) {
@@ -27,15 +27,29 @@ class NonogramSolver {
     this.p = p;
     this.work = 0;
     this.grid = Array.from({ length: p.rows }, () => Array(p.cols).fill(null));
+    this.lineCache = new Map(); // cache for possible lines: key -> results
+  }
+
+  // Cache key for a line given known cells
+  _lineKey(length, clues, known) {
+    return `${length}|${clues.join(',')}|${known.map(v => v === true ? 'T' : v === false ? 'F' : 'N').join('')}`;
   }
 
   // Enumerate all valid placements of clues that respect known cells.
-  // Returns array of possible fill patterns, or null on impossible.
+  // Uses recursion but with early exit and caching.
   _possibleLines(length, clues, known) {
+    const key = this._lineKey(length, clues, known);
+    if (this.lineCache.has(key)) return this.lineCache.get(key);
+
     const results = [];
     if (clues.length === 0) {
-      for (let i = 0; i < length; i++) if (known[i] === true) return null;
-      return [Array(length).fill(false)];
+      for (let i = 0; i < length; i++) if (known[i] === true) {
+        this.lineCache.set(key, null);
+        return null;
+      }
+      const empty = [Array(length).fill(false)];
+      this.lineCache.set(key, empty);
+      return empty;
     }
 
     const recurse = (clueIdx, pos, current) => {
@@ -77,7 +91,9 @@ class NonogramSolver {
 
     recurse(0, 0, Array(length).fill(null));
     this.work += Math.max(1, results.length);
-    return results.length > 0 ? results : null;
+    const final = results.length > 0 ? results : null;
+    this.lineCache.set(key, final);
+    return final;
   }
 
   // Returns {changed: bool, ok: bool}
@@ -112,7 +128,7 @@ class NonogramSolver {
   _propagate() {
     let changed = true;
     let guard = 0;
-    while (changed && guard++ < 300) {
+    while (changed && guard++ < 500) {
       changed = false;
       for (let r = 0; r < this.p.rows; r++) {
         const res = this._propagateLine(true, r);
@@ -133,13 +149,32 @@ class NonogramSolver {
     return true;
   }
 
+  // Minimum Remaining Values: pick the unknown cell that has the fewest possible options
+  // based on current line constraints (approximate).
   _findNextUnknown() {
+    let best = null;
+    let bestScore = Infinity;
     for (let r = 0; r < this.p.rows; r++) {
       for (let c = 0; c < this.p.cols; c++) {
-        if (this.grid[r][c] === null) return [r, c];
+        if (this.grid[r][c] !== null) continue;
+        // Simple score: prefer cells in lines with fewer remaining possibilities
+        let score = 0;
+        // Row constraint tightness
+        const rowKnown = this.grid[r].slice();
+        const rowPoss = this._possibleLines(this.p.cols, this.p.rowClues[r], rowKnown);
+        score += rowPoss ? rowPoss.length : 1000;
+        // Col constraint tightness
+        const colKnown = [];
+        for (let i = 0; i < this.p.rows; i++) colKnown.push(this.grid[i][c]);
+        const colPoss = this._possibleLines(this.p.rows, this.p.colClues[c], colKnown);
+        score += colPoss ? colPoss.length : 1000;
+        if (score < bestScore) {
+          bestScore = score;
+          best = [r, c];
+        }
       }
     }
-    return null;
+    return best;
   }
 
   _solve() {
@@ -148,6 +183,7 @@ class NonogramSolver {
     const next = this._findNextUnknown();
     if (!next) return true;
     const [r, c] = next;
+    // Try true first (often better for nonograms), then false
     for (const val of [true, false]) {
       const saved = this.grid.map(row => row.slice());
       this.grid[r][c] = val;
@@ -162,6 +198,7 @@ class NonogramSolver {
     if (this.p.rows === 0 || this.p.cols === 0) {
       return Array.from({ length: this.p.rows }, () => Array(this.p.cols).fill(false));
     }
+    this.lineCache.clear();
     const ok = this._solve();
     if (!ok) return null;
     return this.grid.map(row => row.map(cell => !!cell));
