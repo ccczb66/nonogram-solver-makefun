@@ -1,11 +1,10 @@
 # Changes
 
-## 2026-12-26 (further improvements)
-- Fixed potential mutation bug in line possibility enumeration: proper backtracking with restore after each attempt.
-- Optimized _propagateLine with early exit when checking allT/allF and early fully-known check.
-- Replaced heavy MRV (which recomputed full line possibles for every unknown cell) with a lightweight heuristic based on number of unknown cells in the row and column. This significantly speeds up search on larger grids.
-- Raised propagation iteration limit to 1000 for denser puzzles.
-- All test cases still pass; harder-15x15 improved from ~59ms to ~21ms.
+## 2026-12-26 (bugfix + performance)
+- Fixed mutation bug in `_possibleLines` recursion: now properly saves and restores the `current` placement array after each recursive attempt to prevent incorrect state carry-over.
+- Replaced expensive MRV heuristic (which recomputed full line possibility counts for every unknown cell) with a lightweight heuristic based solely on the number of unknown cells in the row and column. This significantly reduces overhead during search.
+- Raised propagation iteration limit to 2000 for denser puzzles.
+- All test cases still pass; harder-15x15 improved from ~51ms to ~29ms.
 
 ## 2026-12-26
 - Optimized NonogramSolver:

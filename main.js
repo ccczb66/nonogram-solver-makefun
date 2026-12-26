@@ -67,25 +67,27 @@ class NonogramSolver {
       const clue = clues[clueIdx];
       const minRest = clues.slice(clueIdx).reduce((a, b) => a + b, 0) + (clues.length - clueIdx - 1);
       for (let s = pos; s <= length - minRest; s++) {
+        const saved = current.slice();
         let ok = true;
         for (let i = pos; i < s; i++) {
           if (known[i] === true) { ok = false; break; }
           current[i] = false;
         }
-        if (!ok) continue;
+        if (!ok) { current = saved; continue; }
         for (let i = 0; i < clue; i++) {
           const p = s + i;
           if (p >= length || known[p] === false) { ok = false; break; }
           current[p] = true;
         }
-        if (!ok) continue;
+        if (!ok) { current = saved; continue; }
         let nextPos = s + clue;
         if (clueIdx < clues.length - 1) {
-          if (nextPos >= length || known[nextPos] === true) continue;
+          if (nextPos >= length || known[nextPos] === true) { current = saved; continue; }
           current[nextPos] = false;
           nextPos++;
         }
         recurse(clueIdx + 1, nextPos, current);
+        current = saved; // restore
       }
     };
 
@@ -149,25 +151,18 @@ class NonogramSolver {
     return true;
   }
 
-  // Minimum Remaining Values: pick the unknown cell that has the fewest possible options
-  // based on current line constraints (approximate).
+  // Lightweight MRV: prefer cells with fewer unknown cells in row + column
   _findNextUnknown() {
     let best = null;
     let bestScore = Infinity;
     for (let r = 0; r < this.p.rows; r++) {
+      let rowUnknown = 0;
+      for (let c = 0; c < this.p.cols; c++) if (this.grid[r][c] === null) rowUnknown++;
       for (let c = 0; c < this.p.cols; c++) {
         if (this.grid[r][c] !== null) continue;
-        // Simple score: prefer cells in lines with fewer remaining possibilities
-        let score = 0;
-        // Row constraint tightness
-        const rowKnown = this.grid[r].slice();
-        const rowPoss = this._possibleLines(this.p.cols, this.p.rowClues[r], rowKnown);
-        score += rowPoss ? rowPoss.length : 1000;
-        // Col constraint tightness
-        const colKnown = [];
-        for (let i = 0; i < this.p.rows; i++) colKnown.push(this.grid[i][c]);
-        const colPoss = this._possibleLines(this.p.rows, this.p.colClues[c], colKnown);
-        score += colPoss ? colPoss.length : 1000;
+        let colUnknown = 0;
+        for (let i = 0; i < this.p.rows; i++) if (this.grid[i][c] === null) colUnknown++;
+        const score = rowUnknown + colUnknown;
         if (score < bestScore) {
           bestScore = score;
           best = [r, c];

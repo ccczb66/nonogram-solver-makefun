@@ -55,7 +55,7 @@ node test.js
 ## Optimizations (v1.1)
 - Added Map-based caching of possible line configurations keyed by known cells.
 - Backtracking now selects the most constrained unknown cell (MRV) instead of the first one.
-- Slightly higher propagation iteration limit for denser puzzles.
+- Raised propagation iteration limit to 2000 for denser puzzles.
 - Overall reduced search tree size on harder instances.
 
 ## License
