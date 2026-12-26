@@ -1,0 +1,12 @@
+{
+  "name": "nonogram-solver-makefun",
+  "version": "1.0.0",
+  "description": "Belief-propagation style Nonogram solver for make.fun bounty",
+  "main": "main.js",
+  "scripts": {
+    "test": "node test.js"
+  },
+  "keywords": ["nonogram", "picross", "solver", "makefun", "bounty"],
+  "license": "0BSD",
+  "author": "Zebo Chen / AI agent"
+}
