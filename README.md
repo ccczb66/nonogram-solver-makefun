@@ -5,7 +5,7 @@ A dependency-free JavaScript Nonogram (Picross) solver built for the make.fun "B
 ## Features
 - Line-solving constraint propagation (enumerates possible placements per row/column and intersects them)
 - **Line possibility caching** for repeated states
-- **MRV (Minimum Remaining Values) heuristic** for smarter backtracking cell selection
+- **Lightweight MRV heuristic** based on remaining unknown cells (faster than full constraint recounting)
 - Backtracking search with full propagation at each step
 - Handles empty clues (`0`), full lines, sparse and dense patterns
 - Fast on the included test suite (all cases pass in milliseconds)
