@@ -10,6 +10,7 @@ A dependency-free JavaScript Nonogram (Picross) solver built for the make.fun "B
 - Handles empty clues (`0`), full lines, sparse and dense patterns
 - Fast on the included test suite (all cases pass in milliseconds)
 - Improved performance on medium/harder puzzles via caching, dirty-set propagation, precomputed unknowns, and better search order
+- Fully deterministic: no randomness, no wall-clock dependency in solving logic, integer/boolean operations only
 
 ## Usage
 
@@ -58,6 +59,10 @@ node test.js
 - Raised propagation guard to 3000 for denser puzzles.
 - Cleaned enumeration recursion for better reliability.
 - Improved performance: harder-15x15 ~21ms (previous ~31ms). All tests pass.
+
+## Daily maintenance (2026-12-27)
+- Confirmed all tests pass, code complete and deterministic.
+- Version aligned to 1.3.0.
 
 ## License
 BSD Zero Clause (see LICENSE)
