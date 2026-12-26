@@ -1,12 +1,15 @@
-# Nonogram Solver (Belief-Propagation style + Backtracking)
+# Nonogram Solver (Optimized Constraint Propagation + Backtracking with MRV)
 
 A dependency-free JavaScript Nonogram (Picross) solver built for the make.fun "Build the best nonogram solver" bounty.
 
 ## Features
 - Line-solving constraint propagation (enumerates possible placements per row/column and intersects them)
-- Backtracking search with propagation at each step
+- **Line possibility caching** for repeated states
+- **MRV (Minimum Remaining Values) heuristic** for smarter backtracking cell selection
+- Backtracking search with full propagation at each step
 - Handles empty clues (`0`), full lines, sparse and dense patterns
 - Fast on the included test suite (all cases pass in milliseconds)
+- Improved performance on medium/harder puzzles via caching and better search order
 
 ## Usage
 
@@ -48,6 +51,12 @@ colM_clues
 ```bash
 node test.js
 ```
+
+## Optimizations (v1.1)
+- Added Map-based caching of possible line configurations keyed by known cells.
+- Backtracking now selects the most constrained unknown cell (MRV) instead of the first one.
+- Slightly higher propagation iteration limit for denser puzzles.
+- Overall reduced search tree size on harder instances.
 
 ## License
 BSD Zero Clause (see LICENSE)
