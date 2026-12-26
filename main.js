@@ -1,5 +1,5 @@
-// Nonogram solver v1.2: optimized with line caching, dirty-set propagation, and improved enumeration.
-// Further improvements: restored efficient caching, higher limits, cleaner code.
+// Nonogram solver v1.3: optimized with line caching, dirty-set propagation, and improved enumeration.
+// Further improvements: precomputed unknown counts for heuristic, restored efficient caching, higher limits, cleaner code.
 
 function readPuzzle(input) {
   const lines = input.trim().split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -158,16 +158,24 @@ class NonogramSolver {
   }
 
   _findNextUnknown() {
+    // Precompute unknown counts once for better performance
+    const rowUnk = new Array(this.p.rows).fill(0);
+    const colUnk = new Array(this.p.cols).fill(0);
+    for (let r = 0; r < this.p.rows; r++) {
+      for (let c = 0; c < this.p.cols; c++) {
+        if (this.grid[r][c] === null) {
+          rowUnk[r]++;
+          colUnk[c]++;
+        }
+      }
+    }
     let best = null;
     let bestScore = Infinity;
     for (let r = 0; r < this.p.rows; r++) {
-      let rowUnknown = 0;
-      for (let c = 0; c < this.p.cols; c++) if (this.grid[r][c] === null) rowUnknown++;
+      if (rowUnk[r] === 0) continue;
       for (let c = 0; c < this.p.cols; c++) {
         if (this.grid[r][c] !== null) continue;
-        let colUnknown = 0;
-        for (let i = 0; i < this.p.rows; i++) if (this.grid[i][c] === null) colUnknown++;
-        const score = rowUnknown + colUnknown;
+        const score = rowUnk[r] + colUnk[c];
         if (score < bestScore) {
           bestScore = score;
           best = [r, c];

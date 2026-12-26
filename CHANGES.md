@@ -1,5 +1,9 @@
 # Changes
 
+## 2026-12-26 (v1.3)
+- Optimized MRV heuristic: precompute unknown cell counts for all rows and columns once per call instead of recounting inside the loop. Significant speedup on search-heavy cases (harder-15x15 ~21ms from ~31ms, medium-10x10 ~4ms from ~19ms).
+- All original test cases pass with lower times.
+
 ## 2026-12-26 (v1.2 refinement)
 - Stabilized line possibility caching with dirty-set propagation.
 - Raised propagation guard to 3000.

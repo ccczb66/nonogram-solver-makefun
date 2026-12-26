@@ -5,11 +5,11 @@ A dependency-free JavaScript Nonogram (Picross) solver built for the make.fun "B
 ## Features
 - Line-solving constraint propagation (enumerates possible placements per row/column and intersects them)
 - **Line possibility caching** for repeated states
-- **Lightweight MRV heuristic** based on remaining unknown cells (faster than full constraint recounting)
+- **Lightweight MRV heuristic** based on remaining unknown cells (with precomputed counts for speed)
 - Backtracking search with full propagation at each step
 - Handles empty clues (`0`), full lines, sparse and dense patterns
 - Fast on the included test suite (all cases pass in milliseconds)
-- Improved performance on medium/harder puzzles via caching, dirty-set propagation, and better search order
+- Improved performance on medium/harder puzzles via caching, dirty-set propagation, precomputed unknowns, and better search order
 
 ## Usage
 
@@ -52,11 +52,12 @@ colM_clues
 node test.js
 ```
 
-## Optimizations (v1.2)
+## Optimizations (v1.3)
+- Precomputed row/column unknown counts in MRV heuristic (significant speedup on search-heavy puzzles).
 - Stabilized line possibility caching with dirty-set propagation.
 - Raised propagation guard to 3000 for denser puzzles.
 - Cleaned enumeration recursion for better reliability.
-- Improved performance: harder-15x15 ~14ms (previous ~26-28ms). All tests pass.
+- Improved performance: harder-15x15 ~21ms (previous ~31ms). All tests pass.
 
 ## License
 BSD Zero Clause (see LICENSE)
