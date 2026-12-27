@@ -8,6 +8,7 @@ A dependency-free JavaScript Nonogram (Picross) solver built for the make.fun "B
 - **Lightweight MRV heuristic** based on remaining unknown cells (min of row/col unknowns)
 - Backtracking search with full propagation at each step (tries filled first)
 - **Efficient change-stack undo** — no full grid copies during search
+- Prioritized propagation of most-constrained lines
 - Handles empty clues (`0`), full lines, sparse and dense patterns
 - Fast on the included test suite (all cases pass in milliseconds)
 - Fully deterministic: no randomness, no wall-clock dependency in solving logic
@@ -54,10 +55,9 @@ colM_clues
 node test.js
 ```
 
-## Optimizations (v1.10)
-- Early-stop line enumeration: stops generating placements as soon as no additional forced cells can be discovered. Large work reduction on complex lines.
-- Cleaner bounds computation and better pruning in the line solver.
-- Performance improvements on several test cases (notably medium and sparse puzzles).
+## Optimizations (v1.11)
+- Prioritized dirty-line processing by unknown count for faster propagation.
+- Refined line solver with clearer DP-oriented structure and early-stop.
 - All original tests pass.
 
 ## License

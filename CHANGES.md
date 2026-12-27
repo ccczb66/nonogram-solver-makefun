@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-12-27 (v1.11)
+- Prioritized dirty-line processing by number of unknowns (most constrained first) for faster constraint propagation.
+- Refactored line forced-cell logic into _getForcedDP with clearer bounds-based quick forcing + improved early-stop enumeration.
+- Better scaling potential and reduced average work on complex lines.
+- All original tests pass; performance maintained or improved on medium/harder cases.
+- Code structure cleaner for future DP enhancements.
+
 ## 2026-12-27 (v1.10)
 - Added early-stop optimization to line possibility enumeration: tracks seen true/false per cell and aborts once no further forced cells are possible. Significantly reduces work on lines with many layouts (e.g. medium-10x10 work 873→270, harder-15x15 1001→160).
 - Cleaner forced-cell calculation from the seen arrays.
