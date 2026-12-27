@@ -1,6 +1,6 @@
 {
   "name": "nonogram-solver-makefun",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Belief-propagation style Nonogram solver for make.fun bounty",
   "main": "main.js",
   "scripts": {
