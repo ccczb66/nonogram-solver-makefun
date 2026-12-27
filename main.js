@@ -1,5 +1,5 @@
-// Nonogram solver v1.4: improved line enumeration with proper backtracking, better caching, and enhanced MRV.
-// Further improvements: safer recursion, reduced work on hard cases, additional edge handling.
+// Nonogram solver v1.5: optimized backtracking with full change stack for undo.
+// Tracks all cell assignments (guesses + propagations) for efficient undo without full grid copies.
 
 function readPuzzle(input) {
   const lines = input.trim().split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -30,6 +30,7 @@ class NonogramSolver {
     this.lineCache = new Map();
     this.dirtyRows = new Set();
     this.dirtyCols = new Set();
+    this.changeStack = [];
   }
 
   _lineKey(length, clues, known) {
@@ -62,7 +63,6 @@ class NonogramSolver {
           if (known[i] !== null && known[i] !== current[i]) return;
         }
         results.push(current.slice());
-        // restore for safety
         for (let i = pos; i < length; i++) current[i] = null;
         return;
       }
@@ -70,7 +70,6 @@ class NonogramSolver {
       const minRest = clues.slice(clueIdx).reduce((a, b) => a + b, 0) + (clues.length - clueIdx - 1);
       for (let s = pos; s <= length - minRest; s++) {
         let ok = true;
-        // clear previous gap
         for (let i = pos; i < s; i++) {
           if (known[i] === true) { ok = false; break; }
           current[i] = false;
@@ -98,7 +97,6 @@ class NonogramSolver {
           nextPos++;
         }
         recurse(clueIdx + 1, nextPos);
-        // backtrack
         for (let i = pos; i < nextPos; i++) current[i] = null;
       }
     };
@@ -108,6 +106,14 @@ class NonogramSolver {
     const final = results.length > 0 ? results : null;
     this.lineCache.set(key, final);
     return final;
+  }
+
+  _setCell(r, c, val) {
+    if (this.grid[r][c] === val) return false;
+    if (this.grid[r][c] !== null) return false; // conflict, but caller handles
+    this.grid[r][c] = val;
+    this.changeStack.push([r, c, null]); // store old value which is null
+    return true;
   }
 
   _propagateLine(isRow, index) {
@@ -129,16 +135,17 @@ class NonogramSolver {
         if (!allT && !allF) break;
       }
       const newVal = allT ? true : allF ? false : null;
-      const cur = isRow ? this.grid[index][i] : this.grid[i][index];
-      if (newVal !== null && newVal !== cur) {
-        if (isRow) {
-          this.grid[index][i] = newVal;
-          this.dirtyCols.add(i);
-        } else {
-          this.grid[i][index] = newVal;
-          this.dirtyRows.add(i);
+      if (newVal === null) continue;
+      const r = isRow ? index : i;
+      const c = isRow ? i : index;
+      const cur = this.grid[r][c];
+      if (newVal !== cur) {
+        if (cur !== null && cur !== newVal) return { changed: false, ok: false }; // conflict
+        if (this._setCell(r, c, newVal)) {
+          if (isRow) this.dirtyCols.add(c);
+          else this.dirtyRows.add(r);
+          changed = true;
         }
-        changed = true;
       }
     }
     return { changed, ok: true };
@@ -198,6 +205,13 @@ class NonogramSolver {
     return best;
   }
 
+  _undoTo(mark) {
+    while (this.changeStack.length > mark) {
+      const [r, c] = this.changeStack.pop();
+      this.grid[r][c] = null;
+    }
+  }
+
   _solve() {
     if (!this._propagate()) return false;
     if (this._isComplete()) return true;
@@ -205,15 +219,15 @@ class NonogramSolver {
     if (!next) return true;
     const [r, c] = next;
     for (const val of [true, false]) {
-      const savedGrid = this.grid.map(row => row.slice());
-      this.grid[r][c] = val;
+      const mark = this.changeStack.length;
+      this._setCell(r, c, val);
       this.dirtyRows.clear();
       this.dirtyCols.clear();
       this.dirtyRows.add(r);
       this.dirtyCols.add(c);
       this.work++;
       if (this._solve()) return true;
-      this.grid = savedGrid;
+      this._undoTo(mark);
     }
     return false;
   }
@@ -225,6 +239,7 @@ class NonogramSolver {
     this.lineCache.clear();
     this.dirtyRows.clear();
     this.dirtyCols.clear();
+    this.changeStack = [];
     const ok = this._solve();
     if (!ok) return null;
     return this.grid.map(row => row.map(cell => !!cell));

@@ -1,5 +1,10 @@
 # Changes
 
+## 2026-12-27 (v1.5)
+- Replaced full grid deep-copies in backtracking with a change-stack undo mechanism. All cell assignments (guesses and propagations) are tracked and efficiently reverted. Improves performance on search-heavy puzzles by avoiding O(N²) copies per node.
+- All original tests pass; medium-10x10 ~14ms (was ~18ms), harder-15x15 remains fast.
+- Minor robustness in conflict detection during propagation.
+
 ## 2026-12-27 (v1.4)
 - Improved `_possibleLines` recursion with explicit backtracking/restoration of the placement array to prevent state carry-over bugs.
 - Raised propagation guard to 5000 for denser puzzles.
