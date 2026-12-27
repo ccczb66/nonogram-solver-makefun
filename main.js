@@ -1,4 +1,4 @@
-// Nonogram solver v1.11: DP-accelerated line solving for polynomial-time forced-cell detection + improved dirty-line prioritization.
+// Nonogram solver v1.12: DP-accelerated line solving for polynomial-time forced-cell detection + improved dirty-line prioritization + early MRV exit on minimal score.
 
 function readPuzzle(input) {
   const lines = input.trim().split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -297,6 +297,7 @@ class NonogramSolver {
         if (score < bestScore) {
           bestScore = score;
           best = [r, c];
+          if (score === 1) return best; // Early exit: cannot be better than 1
         }
       }
     }
