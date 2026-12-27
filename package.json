@@ -1,12 +1,1 @@
-{
-  "name": "nonogram-solver-makefun",
-  "version": "1.6.0",
-  "description": "Optimized Nonogram solver v1.6 with improved MRV heuristic for make.fun bounty",
-  "main": "main.js",
-  "scripts": {
-    "test": "node test.js"
-  },
-  "keywords": ["nonogram", "picross", "solver", "makefun", "bounty"],
-  "license": "0BSD",
-  "author": "Zebo Chen / AI agent"
-}
+PLACEHOLDER
