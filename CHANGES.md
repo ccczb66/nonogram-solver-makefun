@@ -1,5 +1,10 @@
 # Changes
 
+## 2026-12-27 (v1.12)
+- Added early exit in MRV heuristic when a cell with score=1 (minimal possible) is found, reducing search overhead on sparse unknowns.
+- Version bump and comment updates for clarity.
+- All original tests pass; minor efficiency gain on larger grids with many unknowns.
+
 ## 2026-12-27 (v1.11)
 - Prioritized dirty-line processing by number of unknowns (most constrained first) for faster constraint propagation.
 - Refactored line forced-cell logic into _getForcedDP with clearer bounds-based quick forcing + improved early-stop enumeration.
