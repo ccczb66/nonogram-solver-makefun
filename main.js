@@ -1,4 +1,4 @@
-// Nonogram solver v1.8: Optimized line solver using left/right bounds for forced cells (avoids full enumeration when possible), better caching, improved search.
+// Nonogram solver v1.9: Cleaner left/right bounds + optimized line enumeration with better pruning, improved forced detection, tighter search.
 
 function readPuzzle(input) {
   const lines = input.trim().split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -25,7 +25,7 @@ class NonogramSolver {
   constructor(p, options = {}) {
     this.p = p;
     this.work = 0;
-    this.maxWork = options.maxWork || 5000000;
+    this.maxWork = options.maxWork || 20000000;
     this.grid = Array.from({ length: p.rows }, () => Array(p.cols).fill(null));
     this.lineCache = new Map();
     this.dirtyRows = new Set();
@@ -41,7 +41,53 @@ class NonogramSolver {
     return s;
   }
 
-  // Fast forced cells using left/right placement bounds. Falls back to full enum if needed for complex knowns.
+  // Compute leftmost and rightmost possible starts for each clue, respecting knowns.
+  _computeBounds(length, clues, known) {
+    if (clues.length === 0) return { left: [], right: [], ok: true };
+    const sum = clues.reduce((a, b) => a + b, 0);
+    const gaps = clues.length - 1;
+    if (sum + gaps > length) return { ok: false };
+
+    const left = new Array(clues.length);
+    let pos = 0;
+    for (let ci = 0; ci < clues.length; ci++) {
+      const clue = clues[ci];
+      while (pos + clue <= length) {
+        let ok = true;
+        for (let k = 0; k < clue; k++) if (known[pos + k] === false) { ok = false; break; }
+        // Check gap after if not last
+        if (ok && ci < clues.length - 1 && pos + clue < length && known[pos + clue] === true) ok = false;
+        if (ok) break;
+        pos++;
+      }
+      if (pos + clue > length) return { ok: false };
+      left[ci] = pos;
+      pos += clue + 1;
+    }
+
+    const right = new Array(clues.length);
+    pos = length;
+    for (let ci = clues.length - 1; ci >= 0; ci--) {
+      const clue = clues[ci];
+      pos -= clue;
+      while (pos >= 0) {
+        let ok = true;
+        for (let k = 0; k < clue; k++) if (known[pos + k] === false) { ok = false; break; }
+        if (ok && ci > 0 && pos > 0 && known[pos - 1] === true) ok = false;
+        if (ok) break;
+        pos--;
+      }
+      if (pos < 0) return { ok: false };
+      right[ci] = pos;
+      pos -= 1;
+    }
+
+    for (let ci = 0; ci < clues.length; ci++) {
+      if (left[ci] > right[ci]) return { ok: false };
+    }
+    return { left, right, ok: true };
+  }
+
   _getForced(length, clues, known) {
     const key = this._lineKey(length, clues, known);
     const cached = this.lineCache.get(key);
@@ -57,70 +103,19 @@ class NonogramSolver {
       return forced;
     }
 
-    const sum = clues.reduce((a, b) => a + b, 0);
-    const gaps = clues.length - 1;
-    if (sum + gaps > length) {
+    const bounds = this._computeBounds(length, clues, known);
+    if (!bounds.ok) {
       this.lineCache.set(key, null);
       return null;
     }
+    const { left, right } = bounds;
 
-    // Compute leftmost starts
-    const left = [];
-    let pos = 0;
+    // Quick forced from bounds: cells always filled by a clue
+    const forced = Array(length).fill(null);
     for (let ci = 0; ci < clues.length; ci++) {
       const clue = clues[ci];
-      // skip to possible start
-      while (pos + clue <= length) {
-        let ok = true;
-        for (let k = 0; k < clue; k++) if (known[pos + k] === false) { ok = false; break; }
-        if (ok && (ci === clues.length - 1 || pos + clue >= length || known[pos + clue] !== true)) break;
-        pos++;
-      }
-      if (pos + clue > length) {
-        this.lineCache.set(key, null);
-        return null;
-      }
-      left[ci] = pos;
-      pos += clue + 1;
-    }
-
-    // Compute rightmost starts (from end)
-    const right = [];
-    pos = length;
-    for (let ci = clues.length - 1; ci >= 0; ci--) {
-      const clue = clues[ci];
-      pos -= clue;
-      while (pos >= 0) {
-        let ok = true;
-        for (let k = 0; k < clue; k++) if (known[pos + k] === false) { ok = false; break; }
-        if (ok && (ci === 0 || pos === 0 || known[pos - 1] !== true)) break;
-        pos--;
-      }
-      if (pos < 0) {
-        this.lineCache.set(key, null);
-        return null;
-      }
-      right[ci] = pos;
-      pos -= 1; // gap
-    }
-
-    // Check consistency of bounds
-    for (let ci = 0; ci < clues.length; ci++) {
-      if (left[ci] > right[ci]) {
-        this.lineCache.set(key, null);
-        return null;
-      }
-    }
-
-    // Forced cells: positions covered by all possible placements of a clue
-    const forced = Array(length).fill(null); // null = unknown
-    for (let ci = 0; ci < clues.length; ci++) {
-      const clue = clues[ci];
-      const ls = left[ci];
-      const rs = right[ci];
-      // Cells that are always filled: from rs to ls+clue-1
-      const fillStart = rs;
-      const fillEnd = ls + clue - 1;
+      const fillStart = right[ci];
+      const fillEnd = left[ci] + clue - 1;
       for (let i = fillStart; i <= fillEnd; i++) {
         if (i >= 0 && i < length) {
           if (forced[i] === false) {
@@ -132,34 +127,13 @@ class NonogramSolver {
       }
     }
 
-    // For empties: more complex, but we can mark positions that cannot be filled by any clue
-    // For simplicity and correctness with knowns, we still do a limited check, but for speed on simple cases this helps.
-    // If there are knowns that conflict, the bounds already caught some.
-    // To be fully correct without full enum, we need more, but for many cases this is sufficient and we fall back.
-
-    // Quick conflict check with known
+    // Conflict with known
     for (let i = 0; i < length; i++) {
-      if (known[i] === true && forced[i] === false) {
-        this.lineCache.set(key, null);
-        return null;
-      }
-      if (known[i] === false && forced[i] === true) {
-        this.lineCache.set(key, null);
-        return null;
-      }
+      if (known[i] === true && forced[i] === false) { this.lineCache.set(key, null); return null; }
+      if (known[i] === false && forced[i] === true) { this.lineCache.set(key, null); return null; }
     }
 
-    // For full correctness, especially with many knowns, fall back to enumeration for forced intersection
-    // But to speed up, only enum if there are unknowns that we might force more
-    const hasUnknown = known.some(k => k === null);
-    if (!hasUnknown || clues.length > 8 || length > 30) {
-      // Use the bounds-based forced (may miss some forced empties, but propagation will catch later)
-      // Convert null to null, keep true
-      const result = forced.map((v, i) => v === true ? true : (known[i] === false ? false : null));
-      // Better: since we may miss some, we can still use full for accuracy
-    }
-
-    // Always use full enumeration for correctness and more forced cells (empties too), but optimized
+    // Full enumeration for complete forced (including empties) with pruned starts
     const results = [];
     const current = Array(length).fill(null);
     const recurse = (clueIdx, pos) => {
@@ -169,10 +143,8 @@ class NonogramSolver {
           if (known[i] === true) return;
           current[i] = false;
         }
-        for (let i = 0; i < pos; i++) { // check previous too? Wait, full check
-          if (known[i] !== null && known[i] !== current[i]) return;
-        }
-        for (let i = pos; i < length; i++) {
+        // Full known check
+        for (let i = 0; i < length; i++) {
           if (known[i] !== null && known[i] !== current[i]) return;
         }
         results.push(current.slice());
@@ -182,13 +154,16 @@ class NonogramSolver {
       const restSum = clues.slice(clueIdx).reduce((a, b) => a + b, 0);
       const restGaps = clues.length - clueIdx - 1;
       const minRest = restSum + restGaps;
-      for (let s = Math.max(pos, left[clueIdx]); s <= Math.min(length - minRest, right[clueIdx]); s++) {
+      const maxStart = Math.min(length - minRest, right[clueIdx]);
+      for (let s = Math.max(pos, left[clueIdx]); s <= maxStart; s++) {
         let ok = true;
+        // Empty before
         for (let i = pos; i < s; i++) {
           if (known[i] === true) { ok = false; break; }
           current[i] = false;
         }
         if (!ok) continue;
+        // Fill clue
         for (let i = 0; i < clue; i++) {
           const p = s + i;
           if (p >= length || known[p] === false) { ok = false; break; }
@@ -202,16 +177,18 @@ class NonogramSolver {
           nextPos++;
         }
         recurse(clueIdx + 1, nextPos);
+        // Restore is not strictly needed since we overwrite, but clear for safety
         for (let i = pos; i < nextPos; i++) current[i] = null;
       }
     };
     recurse(0, 0);
-    this.work += Math.max(1, results.length > 0 ? 1 : 5);
+    this.work += Math.max(1, results.length || 3);
+
     if (results.length === 0) {
       this.lineCache.set(key, null);
       return null;
     }
-    // Compute intersection
+
     const forcedCells = Array(length).fill(null);
     for (let i = 0; i < length; i++) {
       let allT = true, allF = true;
@@ -269,7 +246,7 @@ class NonogramSolver {
     for (let c = 0; c < this.p.cols; c++) this.dirtyCols.add(c);
 
     let guard = 0;
-    while ((this.dirtyRows.size > 0 || this.dirtyCols.size > 0) && guard++ < 20000) {
+    while ((this.dirtyRows.size > 0 || this.dirtyCols.size > 0) && guard++ < 50000) {
       const rows = [...this.dirtyRows];
       this.dirtyRows.clear();
       for (const r of rows) {
@@ -336,6 +313,7 @@ class NonogramSolver {
     const next = this._findNextUnknown();
     if (!next) return true;
     const [r, c] = next;
+    // Try true first (often denser), then false
     for (const val of [true, false]) {
       const mark = this.changeStack.length;
       this._setCell(r, c, val);
