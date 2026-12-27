@@ -1,1 +1,12 @@
-PLACEHOLDER
+{
+  "name": "nonogram-solver-makefun",
+  "version": "1.8.0",
+  "description": "Optimized Nonogram solver v1.8 with left/right bounds pruning for make.fun bounty",
+  "main": "main.js",
+  "scripts": {
+    "test": "node test.js"
+  },
+  "keywords": ["nonogram", "picross", "solver", "makefun", "bounty"],
+  "license": "0BSD",
+  "author": "Zebo Chen / AI agent"
+}
