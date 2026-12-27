@@ -1,7 +1,7 @@
 {
   "name": "nonogram-solver-makefun",
-  "version": "1.8.0",
-  "description": "Optimized Nonogram solver v1.8 with left/right bounds pruning for make.fun bounty",
+  "version": "1.9.0",
+  "description": "Optimized Nonogram solver v1.9 with refined left/right bounds and pruned enumeration for make.fun bounty",
   "main": "main.js",
   "scripts": {
     "test": "node test.js"
