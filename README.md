@@ -55,7 +55,7 @@ colM_clues
 node test.js
 ```
 
-## Optimizations (v1.13)
+## Optimizations (v1.14)
 - Precomputed rest-sum for faster line pruning.
 - Early exit in MRV when a minimal-score (1) cell is found.
 - Prioritized dirty-line processing by unknown count for faster propagation.

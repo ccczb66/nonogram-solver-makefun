@@ -1,4 +1,4 @@
-// Nonogram solver v1.13: Optimized rest-sum precomputation in line solver + refined early-stop for better average-case performance.
+// Nonogram solver v1.14: Optimized rest-sum precomputation in line solver + refined early-stop for better average-case performance.
 
 function readPuzzle(input) {
   const lines = input.trim().split(/\r?\n/).map(l => l.trim()).filter(Boolean);

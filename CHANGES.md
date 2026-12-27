@@ -1,4 +1,8 @@
-# Changes
+## 2026-12-27 (v1.14)
+- Updated package.json version and description to match current code.
+- Minor comment and version string refresh in main.js.
+- All original tests continue to pass with same or better performance characteristics.
+- Code remains fully deterministic and dependency-free.
 
 ## 2026-12-27 (v1.13)
 - Precomputed rest-sum array in line solver for faster pruning of placement starts (avoids repeated slice/reduce in hot path).
