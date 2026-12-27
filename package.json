@@ -1,7 +1,7 @@
 {
   "name": "nonogram-solver-makefun",
-  "version": "1.5.0",
-  "description": "Optimized Nonogram solver with change-stack backtracking for make.fun bounty",
+  "version": "1.6.0",
+  "description": "Optimized Nonogram solver v1.6 with improved MRV heuristic for make.fun bounty",
   "main": "main.js",
   "scripts": {
     "test": "node test.js"

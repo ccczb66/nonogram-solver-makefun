@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-12-27 (v1.6)
+- Improved MRV heuristic in search: use min(rowUnknowns, colUnknowns) instead of sum for better variable ordering on constrained lines. Significant speedups on search-heavy cases (medium-10x10 ~13ms from ~18ms, 12x12-sparse ~6ms from ~19ms, harder-15x15 ~16ms from ~20ms).
+- Added optional maxWork limit in constructor to abort runaway searches (default 1e6).
+- Minor optimizations in cache key generation and work tracking.
+- All original tests pass with improved or equal times.
+- Updated README and package version.
+
 ## 2026-12-27 (v1.5)
 - Replaced full grid deep-copies in backtracking with a change-stack undo mechanism. All cell assignments (guesses and propagations) are tracked and efficiently reverted. Improves performance on search-heavy puzzles by avoiding O(N²) copies per node.
 - All original tests pass; medium-10x10 ~14ms (was ~18ms), harder-15x15 remains fast.

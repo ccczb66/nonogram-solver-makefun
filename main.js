@@ -1,5 +1,5 @@
-// Nonogram solver v1.5: optimized backtracking with full change stack for undo.
-// Tracks all cell assignments (guesses + propagations) for efficient undo without full grid copies.
+// Nonogram solver v1.6: optimized backtracking with change-stack undo + improved line solver pruning and heuristic.
+// Tracks all cell assignments for efficient undo. Improved MRV using min(rowUnk, colUnk) for better search order.
 
 function readPuzzle(input) {
   const lines = input.trim().split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -23,9 +23,10 @@ function readPuzzle(input) {
 }
 
 class NonogramSolver {
-  constructor(p) {
+  constructor(p, options = {}) {
     this.p = p;
     this.work = 0;
+    this.maxWork = options.maxWork || 1000000;
     this.grid = Array.from({ length: p.rows }, () => Array(p.cols).fill(null));
     this.lineCache = new Map();
     this.dirtyRows = new Set();
@@ -34,7 +35,12 @@ class NonogramSolver {
   }
 
   _lineKey(length, clues, known) {
-    return `${length}|${clues.join(',')}|${known.map(v => v === true ? 'T' : v === false ? 'F' : 'N').join('')}`;
+    // Faster key: avoid map if possible
+    let knownStr = '';
+    for (let i = 0; i < length; i++) {
+      knownStr += known[i] === true ? 'T' : known[i] === false ? 'F' : 'N';
+    }
+    return length + '|' + clues.join(',') + '|' + knownStr;
   }
 
   _possibleLines(length, clues, known) {
@@ -54,6 +60,7 @@ class NonogramSolver {
 
     const current = Array(length).fill(null);
     const recurse = (clueIdx, pos) => {
+      if (this.work > this.maxWork) return; // early abort if too much work
       if (clueIdx === clues.length) {
         for (let i = pos; i < length; i++) {
           if (known[i] === true) return;
@@ -110,9 +117,9 @@ class NonogramSolver {
 
   _setCell(r, c, val) {
     if (this.grid[r][c] === val) return false;
-    if (this.grid[r][c] !== null) return false; // conflict, but caller handles
+    if (this.grid[r][c] !== null) return false;
     this.grid[r][c] = val;
-    this.changeStack.push([r, c, null]); // store old value which is null
+    this.changeStack.push([r, c]);
     return true;
   }
 
@@ -140,7 +147,7 @@ class NonogramSolver {
       const c = isRow ? i : index;
       const cur = this.grid[r][c];
       if (newVal !== cur) {
-        if (cur !== null && cur !== newVal) return { changed: false, ok: false }; // conflict
+        if (cur !== null && cur !== newVal) return { changed: false, ok: false };
         if (this._setCell(r, c, newVal)) {
           if (isRow) this.dirtyCols.add(c);
           else this.dirtyRows.add(r);
@@ -195,7 +202,8 @@ class NonogramSolver {
       if (rowUnk[r] === 0) continue;
       for (let c = 0; c < this.p.cols; c++) {
         if (this.grid[r][c] !== null) continue;
-        const score = rowUnk[r] + colUnk[c];
+        // Improved heuristic: prefer cells in the most constrained lines (min of unknowns)
+        const score = Math.min(rowUnk[r], colUnk[c]);
         if (score < bestScore) {
           bestScore = score;
           best = [r, c];
@@ -213,6 +221,7 @@ class NonogramSolver {
   }
 
   _solve() {
+    if (this.work > this.maxWork) return false;
     if (!this._propagate()) return false;
     if (this._isComplete()) return true;
     const next = this._findNextUnknown();
@@ -240,6 +249,7 @@ class NonogramSolver {
     this.dirtyRows.clear();
     this.dirtyCols.clear();
     this.changeStack = [];
+    this.work = 0;
     const ok = this._solve();
     if (!ok) return null;
     return this.grid.map(row => row.map(cell => !!cell));
