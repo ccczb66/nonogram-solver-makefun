@@ -56,8 +56,9 @@ colM_clues
 node test.js
 ```
 
-## Optimizations (v1.18)
-- Extended bitmask line solver to lines ≤50 using BigInt for larger integer bit operations, improving speed on medium-large puzzles.
+## Optimizations (v1.19)
+- Added early-stop logic in bitmask line solver to abort enumeration once all cells are forced, reducing work on lines with many possible placements.
+- Maintained BigInt support for lines ≤50 and partial cache eviction.
 - Maintained partial cache eviction and refined MRV.
 - All original tests pass; expected better performance on instances with lines up to 50.
 
