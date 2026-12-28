@@ -1,7 +1,7 @@
 {
   "name": "nonogram-solver-makefun",
-  "version": "1.22.0",
-  "description": "Optimized Nonogram solver v1.22 with micro-optimizations and refinements for make.fun bounty",
+  "version": "1.23.0",
+  "description": "Complete Nonogram solver v1.23 with restored full implementation for make.fun bounty",
   "main": "main.js",
   "scripts": {
     "test": "node test.js"
