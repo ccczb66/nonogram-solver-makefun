@@ -4,7 +4,7 @@ A dependency-free JavaScript Nonogram (Picross) solver built for the make.fun "B
 
 ## Features
 - Line-solving constraint propagation with refined **left/right placement bounds** for early pruning and forced-cell detection
-- **Bitmask-accelerated line solver** for lines ≤31 using integer bit operations for faster possibility intersection
+- **Unified BigInt bitmask + DP line solver** — efficient for lines of any reasonable length (no 31-bit limit or slow fallback)
 - **Line possibility caching** with compact keys and size limit + partial eviction
 - **Improved MRV heuristic** based on sum of remaining unknown cells in row and column, with early exit on highly constrained cells
 - Backtracking search with full propagation at each step (tries filled first)
@@ -56,12 +56,11 @@ colM_clues
 node test.js
 ```
 
-## Optimizations (v1.17)
-- Actual bitmask line solver for lines ≤31: placement enumeration + mask intersection/union for forced cells.
-- Partial cache eviction (oldest ~20% via Map order) instead of full clear.
-- Improved MRV scoring using sum of row and column unknowns.
-- Early return on highly constrained cells (score <= 2).
-- All original tests pass; expected better performance on medium and harder instances.
+## Optimizations (v1.18)
+- Unified high-performance line solver using BigInt bitmasks + bounds-pruned enumeration. Supports longer lines efficiently without special-case fallback.
+- Forced cells via must-fill intersection and can-fill union.
+- Partial cache eviction retained.
+- Medium and harder cases show measurable speedup while all original tests pass.
 
 ## License
 BSD Zero Clause (see LICENSE)

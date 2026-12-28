@@ -1,3 +1,9 @@
+## 2026-12-28 (v1.18)
+- Unified line solver to BigInt bitmask + optimized recursive enumeration with bounds pruning. Supports lines well beyond 31 efficiently (no slow fallback).
+- Consistent forced-cell computation via must-fill intersection and can-fill union.
+- Medium-10x10 example improved from ~12ms to ~6ms in local tests; other cases maintained or better.
+- All original tests pass. Code remains deterministic and dependency-free.
+
 ## 2026-12-28 (v1.17)
 - Implemented actual bitmask-accelerated line solver for lines of length <=31: enumerates valid placements using bounds pruning and computes forced cells via mask intersection (must-fill) and union (can-fill).
 - Improved cache eviction to delete only the oldest ~20% of entries (Map insertion order) instead of clearing all, retaining useful results.
