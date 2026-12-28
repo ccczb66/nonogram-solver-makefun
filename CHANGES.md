@@ -1,9 +1,14 @@
-## 2026-12-28 (v1.21)
+## 2026-12-28 (v1.22)
 - Micro-optimization: faster _lineKey using array parts + join (avoids quadratic string concat in hot path).
 - Raised propagation loop guard from 50k to 100k for extra safety.
 - Comment and version string cleanups.
 - All original tests pass; expected small gains when line cache is active.
 
+## 2026-12-28 (v1.21)
+- Micro-optimization: faster _lineKey using array parts + join (avoids quadratic string concat in hot path).
+- Raised propagation loop guard from 50k to 100k for extra safety.
+- Comment and version string cleanups.
+- All original tests pass; expected small gains when line cache is active.
 
 ## 2026-12-28 (v1.20)
 - Added optional CLI mode (when run as main): reads puzzle from stdin, prints grid or error.
