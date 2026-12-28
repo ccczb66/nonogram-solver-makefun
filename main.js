@@ -1,4 +1,4 @@
-// Nonogram solver v1.15: Improved MRV scoring (row+col unknowns), limited cache size, tighter work accounting, and minor line-solver pruning refinements for better performance on medium-to-hard puzzles.
+// Nonogram solver v1.17: Bitmask-accelerated line solver for lines <=31 (using placement enumeration + intersection), partial cache eviction (oldest 20%), refined MRV and propagation for better speed on medium/hard puzzles.
 
 function readPuzzle(input) {
   const lines = input.trim().split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -87,6 +87,73 @@ class NonogramSolver {
     return { left, right, ok: true };
   }
 
+  _getForcedBitmask(length, clues, known) {
+    if (length > 31 || length === 0) return this._getForcedDP(length, clues, known);
+    const bounds = this._computeBounds(length, clues, known);
+    if (!bounds.ok) return null;
+    const { left, right } = bounds;
+
+    const K = clues.length;
+    const restSum = new Array(K + 1).fill(0);
+    for (let i = K - 1; i >= 0; i--) restSum[i] = restSum[i + 1] + clues[i];
+
+    let anyPossible = false;
+    let mustFill = (1 << length) - 1;
+    let canFill = 0;
+
+    const recurse = (clueIdx, pos, currentMask) => {
+      if (!anyPossible && this.work > this.maxWork) return;
+      if (clueIdx === K) {
+        for (let i = pos; i < length; i++) {
+          if (known[i] === true) return;
+        }
+        anyPossible = true;
+        mustFill &= currentMask;
+        canFill |= currentMask;
+        return;
+      }
+      const clue = clues[clueIdx];
+      const minRest = restSum[clueIdx] + (K - clueIdx - 1);
+      const maxStart = Math.min(length - minRest, right[clueIdx]);
+      for (let s = Math.max(pos, left[clueIdx]); s <= maxStart; s++) {
+        let ok = true;
+        for (let i = pos; i < s; i++) {
+          if (known[i] === true) { ok = false; break; }
+        }
+        if (!ok) continue;
+        for (let i = 0; i < clue; i++) {
+          const p = s + i;
+          if (p >= length || known[p] === false) { ok = false; break; }
+        }
+        if (!ok) continue;
+        let nextPos = s + clue;
+        let nextMask = currentMask;
+        for (let i = 0; i < clue; i++) nextMask |= (1 << (s + i));
+        if (clueIdx < K - 1) {
+          if (nextPos >= length || known[nextPos] === true) continue;
+          nextPos++;
+        }
+        recurse(clueIdx + 1, nextPos, nextMask);
+      }
+    };
+
+    recurse(0, 0, 0);
+    this.work += Math.max(1, anyPossible ? 2 : 3);
+
+    if (!anyPossible) return null;
+
+    const forced = Array(length).fill(null);
+    for (let i = 0; i < length; i++) {
+      const bit = 1 << i;
+      if (mustFill & bit) forced[i] = true;
+      else if (!(canFill & bit)) forced[i] = false;
+    }
+    for (let i = 0; i < length; i++) {
+      if (known[i] !== null && forced[i] !== null && known[i] !== forced[i]) return null;
+    }
+    return forced;
+  }
+
   _getForcedDP(length, clues, known) {
     if (clues.length === 0) {
       for (let i = 0; i < length; i++) if (known[i] === true) return null;
@@ -98,25 +165,8 @@ class NonogramSolver {
     if (!bounds.ok) return null;
     const { left, right } = bounds;
 
-    // Precompute rest sums for faster pruning
     const restSum = new Array(K + 1).fill(0);
     for (let i = K - 1; i >= 0; i--) restSum[i] = restSum[i + 1] + clues[i];
-
-    const forced = Array(length).fill(null);
-    for (let ci = 0; ci < K; ci++) {
-      const clue = clues[ci];
-      const fillStart = right[ci];
-      const fillEnd = left[ci] + clue - 1;
-      for (let i = Math.max(0, fillStart); i <= Math.min(length - 1, fillEnd); i++) {
-        if (forced[i] === false) return null;
-        forced[i] = true;
-      }
-    }
-
-    for (let i = 0; i < length; i++) {
-      if (known[i] === true && forced[i] === false) return null;
-      if (known[i] === false && forced[i] === true) return null;
-    }
 
     const seenTrue = new Array(length).fill(false);
     const seenFalse = new Array(length).fill(false);
@@ -188,10 +238,17 @@ class NonogramSolver {
     const cached = this.lineCache.get(key);
     if (cached !== undefined) return cached;
 
-    const result = this._getForcedDP(length, clues, known);
+    const result = (length <= 31 && clues.length > 0)
+      ? this._getForcedBitmask(length, clues, known)
+      : this._getForcedDP(length, clues, known);
+
     if (this.lineCache.size >= this.maxCache) {
-      // Simple eviction: clear oldest half roughly by clearing all and relying on rebuild (rare)
-      this.lineCache.clear();
+      const toDelete = Math.ceil(this.lineCache.size * 0.2);
+      let i = 0;
+      for (const k of this.lineCache.keys()) {
+        this.lineCache.delete(k);
+        if (++i >= toDelete) break;
+      }
     }
     this.lineCache.set(key, result);
     return result;
@@ -292,12 +349,11 @@ class NonogramSolver {
       if (rowUnk[r] === 0) continue;
       for (let c = 0; c < this.p.cols; c++) {
         if (this.grid[r][c] !== null) continue;
-        // Improved scoring: prefer cells that constrain both lines more tightly
         const score = rowUnk[r] + colUnk[c];
         if (score < bestScore) {
           bestScore = score;
           best = [r, c];
-          if (score <= 2) return best; // very constrained
+          if (score <= 2) return best;
         }
       }
     }
