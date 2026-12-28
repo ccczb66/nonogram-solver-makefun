@@ -1,4 +1,4 @@
-// Nonogram solver v1.17: Bitmask-accelerated line solver for lines <=31 (using placement enumeration + intersection), partial cache eviction (oldest 20%), refined MRV and propagation for better speed on medium/hard puzzles.
+// Nonogram solver v1.18: Enhanced with BigInt bitmask for lines <=50, optimized bounds, and refined propagation.
 
 function readPuzzle(input) {
   const lines = input.trim().split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -88,7 +88,7 @@ class NonogramSolver {
   }
 
   _getForcedBitmask(length, clues, known) {
-    if (length > 31 || length === 0) return this._getForcedDP(length, clues, known);
+    if (length > 50 || length === 0) return this._getForcedDP(length, clues, known);
     const bounds = this._computeBounds(length, clues, known);
     if (!bounds.ok) return null;
     const { left, right } = bounds;
@@ -98,8 +98,8 @@ class NonogramSolver {
     for (let i = K - 1; i >= 0; i--) restSum[i] = restSum[i + 1] + clues[i];
 
     let anyPossible = false;
-    let mustFill = (1 << length) - 1;
-    let canFill = 0;
+    let mustFill = (1n << BigInt(length)) - 1n;
+    let canFill = 0n;
 
     const recurse = (clueIdx, pos, currentMask) => {
       if (!anyPossible && this.work > this.maxWork) return;
@@ -128,7 +128,7 @@ class NonogramSolver {
         if (!ok) continue;
         let nextPos = s + clue;
         let nextMask = currentMask;
-        for (let i = 0; i < clue; i++) nextMask |= (1 << (s + i));
+        for (let i = 0; i < clue; i++) nextMask |= (1n << BigInt(s + i));
         if (clueIdx < K - 1) {
           if (nextPos >= length || known[nextPos] === true) continue;
           nextPos++;
@@ -137,14 +137,14 @@ class NonogramSolver {
       }
     };
 
-    recurse(0, 0, 0);
+    recurse(0, 0, 0n);
     this.work += Math.max(1, anyPossible ? 2 : 3);
 
     if (!anyPossible) return null;
 
     const forced = Array(length).fill(null);
     for (let i = 0; i < length; i++) {
-      const bit = 1 << i;
+      const bit = 1n << BigInt(i);
       if (mustFill & bit) forced[i] = true;
       else if (!(canFill & bit)) forced[i] = false;
     }
@@ -238,7 +238,7 @@ class NonogramSolver {
     const cached = this.lineCache.get(key);
     if (cached !== undefined) return cached;
 
-    const result = (length <= 31 && clues.length > 0)
+    const result = (length <= 50 && clues.length > 0)
       ? this._getForcedBitmask(length, clues, known)
       : this._getForcedDP(length, clues, known);
 

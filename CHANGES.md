@@ -1,3 +1,9 @@
+## 2026-12-28 (v1.18)
+- Extended bitmask-accelerated line solver from lines ≤31 (Number) to ≤50 using BigInt for bit operations (must-fill intersection and can-fill union).
+- Fallback to recursive DP for longer lines.
+- All original tests pass; improved scalability for larger line lengths common in 20x20+ puzzles.
+- Updated version, README features, and package.json.
+
 ## 2026-12-28 (v1.17)
 - Implemented actual bitmask-accelerated line solver for lines of length <=31: enumerates valid placements using bounds pruning and computes forced cells via mask intersection (must-fill) and union (can-fill).
 - Improved cache eviction to delete only the oldest ~20% of entries (Map insertion order) instead of clearing all, retaining useful results.
