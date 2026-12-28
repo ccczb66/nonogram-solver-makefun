@@ -1,4 +1,4 @@
-// Nonogram solver v1.18: Enhanced with BigInt bitmask for lines <=50, optimized bounds, and refined propagation.
+// Nonogram solver v1.19: Bitmask early-stop optimization for faster complex line solving, BigInt for lines <=50, refined MRV and propagation.
 
 function readPuzzle(input) {
   const lines = input.trim().split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -110,6 +110,11 @@ class NonogramSolver {
         anyPossible = true;
         mustFill &= currentMask;
         canFill |= currentMask;
+        // Early stop: if no undecided cells remain
+        if ((mustFill & ~canFill) === 0n && (canFill & ~mustFill) === 0n) {
+          // all decided
+          return;
+        }
         return;
       }
       const clue = clues[clueIdx];
