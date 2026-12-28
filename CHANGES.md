@@ -1,3 +1,10 @@
+## 2026-12-28 (v1.15)
+- Improved MRV heuristic from min(rowUnk, colUnk) to sum(rowUnk + colUnk) for better selection of constraining cells.
+- Early exit when a cell with score <= 2 is found.
+- Added maxCache limit (default 100k) with simple clear-on-overflow eviction to prevent memory growth on large search trees.
+- Minor comment and version updates.
+- All original tests continue to pass.
+
 ## 2026-12-27 (v1.14)
 - Updated package.json version and description to match current code.
 - Minor comment and version string refresh in main.js.

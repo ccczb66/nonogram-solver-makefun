@@ -4,15 +4,15 @@ A dependency-free JavaScript Nonogram (Picross) solver built for the make.fun "B
 
 ## Features
 - Line-solving constraint propagation with refined **left/right placement bounds** for early pruning and forced-cell detection
-- **Line possibility caching** with compact keys
-- **Lightweight MRV heuristic** based on remaining unknown cells (min of row/col unknowns), with early exit on minimal score
+- **Line possibility caching** with compact keys and size limit
+- **Improved MRV heuristic** based on sum of remaining unknown cells in row and column, with early exit on highly constrained cells
 - Backtracking search with full propagation at each step (tries filled first)
 - **Efficient change-stack undo** — no full grid copies during search
 - Prioritized propagation of most-constrained lines
 - Handles empty clues (`0`), full lines, sparse and dense patterns
 - Fast on the included test suite (all cases pass in milliseconds)
 - Fully deterministic: no randomness, no wall-clock dependency in solving logic
-- Optional maxWork limit for safety on hard puzzles
+- Optional maxWork and maxCache limits for safety on hard puzzles
 
 ## Usage
 
@@ -55,12 +55,11 @@ colM_clues
 node test.js
 ```
 
-## Optimizations (v1.14)
-- Precomputed rest-sum for faster line pruning.
-- Early exit in MRV when a minimal-score (1) cell is found.
-- Prioritized dirty-line processing by unknown count for faster propagation.
-- Refined line solver with clearer DP-oriented structure and early-stop.
-- All original tests pass.
+## Optimizations (v1.15)
+- Improved MRV scoring using sum of row and column unknowns for tighter variable ordering.
+- Early return on highly constrained cells (score <= 2).
+- Configurable maxCache with eviction to bound memory usage.
+- All original tests pass; expected better performance on medium and harder instances.
 
 ## License
 BSD Zero Clause (see LICENSE)
