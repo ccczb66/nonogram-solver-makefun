@@ -56,9 +56,9 @@ colM_clues
 node test.js
 ```
 
-## Optimizations (v1.16)
-- Bitmask line solver for common puzzle sizes (≤31) using bit AND for forced cell detection.
-- Partial cache eviction (oldest 20%) instead of full clear.
+## Optimizations (v1.17)
+- Actual bitmask line solver for lines ≤31: placement enumeration + mask intersection/union for forced cells.
+- Partial cache eviction (oldest ~20% via Map order) instead of full clear.
 - Improved MRV scoring using sum of row and column unknowns.
 - Early return on highly constrained cells (score <= 2).
 - All original tests pass; expected better performance on medium and harder instances.

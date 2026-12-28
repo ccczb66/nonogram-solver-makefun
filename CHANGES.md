@@ -1,3 +1,10 @@
+## 2026-12-28 (v1.17)
+- Implemented actual bitmask-accelerated line solver for lines of length <=31: enumerates valid placements using bounds pruning and computes forced cells via mask intersection (must-fill) and union (can-fill).
+- Improved cache eviction to delete only the oldest ~20% of entries (Map insertion order) instead of clearing all, retaining useful results.
+- Fallback to original recursive DP for longer lines or empty clues.
+- All original tests pass; measurable speedup on medium and harder instances (e.g. 10x10 and 15x15).
+- Updated version, README features, and package.json.
+
 ## 2026-12-28 (v1.16)
 - Added bitmask-accelerated line solver for lines of length <= 31 using integer bit operations for faster intersection of possible placements.
 - Improved cache eviction: instead of full clear on overflow, delete oldest ~20% of entries to retain useful cached results.
