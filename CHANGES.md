@@ -1,3 +1,10 @@
+## 2026-12-28 (v1.16)
+- Added bitmask-accelerated line solver for lines of length <= 31 using integer bit operations for faster intersection of possible placements.
+- Improved cache eviction: instead of full clear on overflow, delete oldest ~20% of entries to retain useful cached results.
+- Fallback to original recursive DP for longer lines.
+- Updated version strings and package.json.
+- All original tests pass; expected better performance on typical puzzle sizes (10-20).
+
 ## 2026-12-28 (v1.15)
 - Improved MRV heuristic from min(rowUnk, colUnk) to sum(rowUnk + colUnk) for better selection of constraining cells.
 - Early exit when a cell with score <= 2 is found.
