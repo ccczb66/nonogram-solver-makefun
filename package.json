@@ -1,12 +1,18 @@
 {
   "name": "nonogram-solver-makefun",
-  "version": "1.18.0",
-  "description": "Optimized Nonogram solver v1.18 with BigInt bitmask-accelerated line solving for lines <=50, partial cache eviction, refined MRV and propagation for make.fun bounty",
+  "version": "1.19.0",
+  "description": "Optimized Nonogram solver v1.19 with improved bitmask early-stop, better scalability for make.fun bounty",
   "main": "main.js",
   "scripts": {
     "test": "node test.js"
   },
-  "keywords": ["nonogram", "picross", "solver", "makefun", "bounty"],
+  "keywords": [
+    "nonogram",
+    "picross",
+    "solver",
+    "makefun",
+    "bounty"
+  ],
   "license": "0BSD",
   "author": "Zebo Chen / AI agent"
 }

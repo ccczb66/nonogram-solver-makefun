@@ -1,3 +1,8 @@
+## 2026-12-28 (v1.19)
+- Added early-stop in bitmask-accelerated line solver: stops enumerating further placements once mustFill === canFill (all cells decided).
+- Minor comment and version updates.
+- All original tests pass; expected reduced work on harder line configurations.
+
 ## 2026-12-28 (v1.18)
 - Extended bitmask-accelerated line solver from lines ≤31 (Number) to ≤50 using BigInt for bit operations (must-fill intersection and can-fill union).
 - Fallback to recursive DP for longer lines.
