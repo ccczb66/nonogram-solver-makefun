@@ -1,4 +1,4 @@
-# Nonogram Solver (Optimized Constraint Propagation + Backtracking with MRV + Bitmask Acceleration)
+# Nonogram Solver (Optimized Constraint Propagation + Backtracking with MRV + Bitmask Acceleration) v1.21
 
 A dependency-free JavaScript Nonogram (Picross) solver built for the make.fun "Build the best nonogram solver" bounty.
 
@@ -55,6 +55,12 @@ colM_clues
 ```bash
 node test.js
 ```
+
+## Optimizations (v1.21)
+- Faster line cache key generation (array join instead of repeated string concatenation).
+- Slightly higher propagation guard limit for robustness on complex puzzles.
+- Minor comment improvements.
+- All original tests pass; micro-performance gains on cache-heavy instances.
 
 ## Optimizations (v1.20)
 - Added simple CLI: pipe puzzle input to `node main.js` (reads stdin, prints solution grid).
