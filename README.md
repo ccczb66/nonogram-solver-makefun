@@ -1,10 +1,11 @@
-# Nonogram Solver (Optimized Constraint Propagation + Backtracking with MRV)
+# Nonogram Solver (Optimized Constraint Propagation + Backtracking with MRV + Bitmask Acceleration)
 
 A dependency-free JavaScript Nonogram (Picross) solver built for the make.fun "Build the best nonogram solver" bounty.
 
 ## Features
 - Line-solving constraint propagation with refined **left/right placement bounds** for early pruning and forced-cell detection
-- **Line possibility caching** with compact keys and size limit
+- **Bitmask-accelerated line solver** for lines ≤31 using integer bit operations for faster possibility intersection
+- **Line possibility caching** with compact keys and size limit + partial eviction
 - **Improved MRV heuristic** based on sum of remaining unknown cells in row and column, with early exit on highly constrained cells
 - Backtracking search with full propagation at each step (tries filled first)
 - **Efficient change-stack undo** — no full grid copies during search
@@ -55,10 +56,11 @@ colM_clues
 node test.js
 ```
 
-## Optimizations (v1.15)
-- Improved MRV scoring using sum of row and column unknowns for tighter variable ordering.
+## Optimizations (v1.16)
+- Bitmask line solver for common puzzle sizes (≤31) using bit AND for forced cell detection.
+- Partial cache eviction (oldest 20%) instead of full clear.
+- Improved MRV scoring using sum of row and column unknowns.
 - Early return on highly constrained cells (score <= 2).
-- Configurable maxCache with eviction to bound memory usage.
 - All original tests pass; expected better performance on medium and harder instances.
 
 ## License
