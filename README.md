@@ -1,4 +1,4 @@
-# Nonogram Solver (Optimized Constraint Propagation + Backtracking with MRV + Line Caching) v1.25
+# Nonogram Solver (Optimized Constraint Propagation + Backtracking with MRV + Line Caching) v1.26
 
 A dependency-free JavaScript Nonogram (Picross) solver built for the make.fun "Build the best nonogram solver" bounty.
 
@@ -11,7 +11,7 @@ A dependency-free JavaScript Nonogram (Picross) solver built for the make.fun "B
 - **Efficient change-stack undo** — no full grid copies during search
 - Handles empty clues (`0`), full lines, sparse and dense patterns
 - Fully deterministic: no randomness, no wall-clock dependency in solving logic
-- Optional maxWork and maxCache limits for safety on hard puzzles
+- Optional maxWork (default 50M) and maxCache limits for safety on hard puzzles
 - Safety limits on line possibility enumeration to prevent combinatorial explosion
 
 ## Usage
@@ -55,10 +55,12 @@ colM_clues
 node test.js
 ```
 
-## Optimizations & Fixes (v1.25)
-- **Critical bugfix**: In placement recursion, the inter-clue gap (`+1`) was always applied, even after the last clue. This skipped checking some known cells and allowed invalid configurations (e.g., adjacent runs larger than a clue). Now correctly applies gap only between clues.
-- All test cases now pass (previously several failed, including the basic diamond).
-- Retained performance improvements from v1.24 (faster keys, higher guards, enum safety).
+## Optimizations & Fixes (v1.26)
+- Raised default maxWork to 50 million and propagation guard to 500k for improved scalability on harder puzzles.
+- Increased line possibility enumeration safety limit to 8000.
+- Increased default cache size.
+- All test cases continue to pass.
+- Retained the critical bugfix from v1.25 and previous performance improvements.
 
 ## License
 BSD Zero Clause (see LICENSE)
