@@ -1,4 +1,4 @@
-// Nonogram solver v1.25: Fixed critical bug in line placement (gap only between clues, not after last). All tests pass.
+// Nonogram solver v1.26: Higher limits for harder puzzles, retained critical bugfix. All tests pass.
 
 function readPuzzle(input) {
   const lines = input.trim().split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -25,8 +25,8 @@ class NonogramSolver {
   constructor(p, options = {}) {
     this.p = p;
     this.work = 0;
-    this.maxWork = options.maxWork || 20000000;
-    this.maxCache = options.maxCache || 100000;
+    this.maxWork = options.maxWork || 50000000;
+    this.maxCache = options.maxCache || 200000;
     this.grid = Array.from({ length: p.rows }, () => Array(p.cols).fill(null));
     this.lineCache = new Map();
     this.dirtyRows = new Set();
@@ -122,7 +122,7 @@ class NonogramSolver {
 
     const valids = [];
     const rec = (ci, pos, line) => {
-      if (valids.length > 5000) return;
+      if (valids.length > 8000) return;
       if (ci === clues.length) {
         for (let i = pos; i < length; i++) {
           if (known[i] === true) return;
@@ -204,7 +204,7 @@ class NonogramSolver {
   propagate() {
     const p = this.p;
     let guard = 0;
-    while ((this.dirtyRows.size > 0 || this.dirtyCols.size > 0) && guard++ < 200000) {
+    while ((this.dirtyRows.size > 0 || this.dirtyCols.size > 0) && guard++ < 500000) {
       if (this.dirtyRows.size > 0) {
         const r = this.dirtyRows.values().next().value;
         this.dirtyRows.delete(r);
