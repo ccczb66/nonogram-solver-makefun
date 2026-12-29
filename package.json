@@ -1,7 +1,7 @@
 {
   "name": "nonogram-solver-makefun",
-  "version": "1.25.0",
-  "description": "Nonogram solver v1.25 — critical line-placement bugfix, all tests pass, for make.fun bounty",
+  "version": "1.26.0",
+  "description": "Nonogram solver v1.26 — higher work limits for harder puzzles, all tests pass, for make.fun bounty",
   "main": "main.js",
   "scripts": {
     "test": "node test.js"
