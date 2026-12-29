@@ -1,1 +1,18 @@
-PLACEHOLDER_PKG
+{
+  "name": "nonogram-solver-makefun",
+  "version": "1.25.0",
+  "description": "Nonogram solver v1.25 — critical line-placement bugfix, all tests pass, for make.fun bounty",
+  "main": "main.js",
+  "scripts": {
+    "test": "node test.js"
+  },
+  "keywords": [
+    "nonogram",
+    "picross",
+    "solver",
+    "makefun",
+    "bounty"
+  ],
+  "license": "0BSD",
+  "author": "Zebo Chen / AI agent"
+}

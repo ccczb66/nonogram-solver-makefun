@@ -1,1 +1,14 @@
-PLACEHOLDER_CHANGES
+## 2026-12-29 (v1.25)
+- **Critical bugfix** in line solver recursion: gap of 1 cell is now inserted only between consecutive clues, not after the final clue. Previously the always-`+1` caused skipped positions, un-checked known cells, and acceptance of invalid lines (leading to incorrect solutions or failed tests).
+- With the fix, all original test cases (including diamond, simple, cross, medium-10x10, 12x12-sparse) now pass correctly.
+- Updated README and package.json.
+
+## 2026-12-29 (v1.24)
+- Performance tweaks: faster _lineKey using array parts + join.
+- Raised propagation loop guard from 100k to 200k.
+- Added safety limit on valid placements enumeration (max 5000) to guard against combinatorial explosion.
+- Minor MRV loop optimization (skip rows with no unknowns).
+- (Note: tests were reported as passing but actually failed on several cases due to the placement bug fixed in v1.25.)
+
+## Previous
+See prior entries.
