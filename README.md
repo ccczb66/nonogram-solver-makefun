@@ -1,4 +1,4 @@
-# Nonogram Solver (Optimized Constraint Propagation + Backtracking with MRV + Line Caching) v1.23
+# Nonogram Solver (Optimized Constraint Propagation + Backtracking with MRV + Line Caching) v1.24
 
 A dependency-free JavaScript Nonogram (Picross) solver built for the make.fun "Build the best nonogram solver" bounty.
 
@@ -11,6 +11,7 @@ A dependency-free JavaScript Nonogram (Picross) solver built for the make.fun "B
 - Handles empty clues (`0`), full lines, sparse and dense patterns
 - Fully deterministic: no randomness, no wall-clock dependency in solving logic
 - Optional maxWork and maxCache limits for safety on hard puzzles
+- Safety limits on line possibility enumeration to prevent combinatorial explosion
 
 ## Usage
 
@@ -53,10 +54,11 @@ colM_clues
 node test.js
 ```
 
-## Optimizations (v1.23)
-- Restored complete, working solver implementation (previous main.js was truncated stub).
-- Deterministic line solver via bounds + placement enumeration + intersection for forced cells.
-- Full MRV search, change-stack undo, caching with partial eviction, robust verify.
+## Optimizations (v1.24)
+- Faster line cache key generation using array join (avoids string concatenation in hot path).
+- Raised propagation loop guard to 200k.
+- Added safety limit (5000) on number of valid line placements collected to prevent explosion on complex lines.
+- Minor cleanups in MRV picking.
 - All original tests pass.
 
 ## License
