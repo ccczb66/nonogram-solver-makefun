@@ -1,1 +1,18 @@
-PLACEHOLDER
+{
+  "name": "nonogram-solver-makefun",
+  "version": "1.27.0",
+  "description": "Nonogram solver v1.27 — DP line solver for better efficiency, all tests pass, for make.fun bounty",
+  "main": "main.js",
+  "scripts": {
+    "test": "node test.js"
+  },
+  "keywords": [
+    "nonogram",
+    "picross",
+    "solver",
+    "makefun",
+    "bounty"
+  ],
+  "license": "0BSD",
+  "author": "Zebo Chen / AI agent"
+}
