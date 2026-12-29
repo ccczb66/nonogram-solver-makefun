@@ -1,3 +1,10 @@
+## 2026-12-29 (v1.26)
+- Raised maxWork default to 50M and propagation guard to 500k for better handling of harder puzzles.
+- Increased line possibility enum safety limit to 8000.
+- Increased cache size limit.
+- All original tests still pass. Minor scalability improvements.
+- Note: For even harder puzzles, a full O(L*K) DP line solver would be a further improvement over enumeration.
+
 ## 2026-12-29 (v1.25)
 - **Critical bugfix** in line solver recursion: gap of 1 cell is now inserted only between consecutive clues, not after the final clue. Previously the always-`+1` caused skipped positions, un-checked known cells, and acceptance of invalid lines (leading to incorrect solutions or failed tests).
 - With the fix, all original test cases (including diamond, simple, cross, medium-10x10, 12x12-sparse) now pass correctly.
