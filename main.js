@@ -1,5 +1,5 @@
-// Nonogram solver v1.28: Optimized DP line solver without full enumeration for forced cells.
-// Uses left/right placement bounds + DP reachability for O(N*K) forced cell detection.
+// Nonogram solver v1.30: Correct DP-based line solver for forced cells.
+// Uses DP to determine which cells are forced filled or empty by checking possibility.
 
 function readPuzzle(input) {
   const lines = input.trim().split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -27,7 +27,7 @@ class NonogramSolver {
     this.p = p;
     this.work = 0;
     this.maxWork = options.maxWork || 50000000;
-    this.maxCache = options.maxCache || 200000;
+    this.maxCache = options.maxCache || 300000;
     this.grid = Array.from({ length: p.rows }, () => Array(p.cols).fill(null));
     this.lineCache = new Map();
     this.dirtyRows = new Set();
@@ -38,15 +38,14 @@ class NonogramSolver {
   }
 
   _lineKey(length, clues, known) {
-    const parts = [String(length), clues.join(",")];
+    const parts = [length, clues.join(",")];
     for (let i = 0; i < length; i++) {
-      parts.push(known[i] === true ? "T" : known[i] === false ? "F" : "N");
+      parts.push(known[i] === true ? "1" : known[i] === false ? "0" : "?");
     }
     return parts.join("|");
   }
 
-  // Efficient DP-based forced cell computation.
-  // Returns forced array (true/false/null) or null if inconsistent.
+  // Correct forced cell detection using DP reachability and cell possibility marking.
   _getForced(length, clues, known) {
     this.work++;
     if (this.work > this.maxWork) throw new Error("Work limit exceeded");
@@ -54,15 +53,16 @@ class NonogramSolver {
     if (this.lineCache.has(key)) return this.lineCache.get(key);
 
     if (this.lineCache.size > this.maxCache) {
-      const toDrop = Math.floor(this.maxCache * 0.2);
       let dropped = 0;
+      const toDrop = Math.floor(this.maxCache * 0.2);
       for (const k of this.lineCache.keys()) {
         this.lineCache.delete(k);
         if (++dropped >= toDrop) break;
       }
     }
 
-    if (clues.length === 0) {
+    const K = clues.length;
+    if (K === 0) {
       for (let i = 0; i < length; i++) if (known[i] === true) {
         this.lineCache.set(key, null);
         return null;
@@ -72,135 +72,96 @@ class NonogramSolver {
       return forced;
     }
 
-    const K = clues.length;
-    // dp[i][j] : can place first j clues in first i cells
-    const dp = Array.from({ length: length + 1 }, () => Array(K + 1).fill(false));
-    dp[0][0] = true;
+    // DP: can[i][j] = can place first j clues in first i cells
+    const can = Array.from({ length: length + 1 }, () => Array(K + 1).fill(false));
+    can[0][0] = true;
 
     for (let i = 0; i <= length; i++) {
       for (let j = 0; j <= K; j++) {
-        if (!dp[i][j]) continue;
-        // Place empty
+        if (!can[i][j]) continue;
+        // Skip cell (place empty)
         if (i < length && known[i] !== true) {
-          dp[i + 1][j] = true;
+          can[i + 1][j] = true;
         }
-        // Place clue
+        // Place next clue
         if (j < K) {
           const clue = clues[j];
           if (i + clue <= length) {
-            let canPlace = true;
+            let ok = true;
             for (let k = 0; k < clue; k++) {
-              if (known[i + k] === false) { canPlace = false; break; }
+              if (known[i + k] === false) { ok = false; break; }
             }
-            if (canPlace && j < K - 1 && i + clue < length && known[i + clue] === true) {
-              canPlace = false;
-            }
-            if (canPlace) {
-              const nextI = i + clue + (j < K - 1 ? 1 : 0);
-              if (nextI <= length) dp[nextI][j + 1] = true;
+            if (ok && j < K - 1 && i + clue < length && known[i + clue] === true) ok = false;
+            if (ok) {
+              const next = i + clue + (j < K - 1 ? 1 : 0);
+              if (next <= length) can[next][j + 1] = true;
             }
           }
         }
       }
     }
 
-    if (!dp[length][K]) {
+    if (!can[length][K]) {
       this.lineCache.set(key, null);
       return null;
     }
 
-    // Now find forced cells by computing possible ranges without full enum.
-    // Use leftmost and rightmost possible positions for each clue.
-    const leftStart = Array(K).fill(0);
-    const rightStart = Array(K).fill(0);
+    const leftStart = Array(K).fill(Infinity);
+    const rightStart = Array(K).fill(-1);
 
-    // Compute leftmost starts
-    let pos = 0;
     for (let j = 0; j < K; j++) {
-      while (pos < length) {
-        let can = true;
-        if (pos + clues[j] > length) { can = false; }
-        else {
-          for (let k = 0; k < clues[j]; k++) if (known[pos + k] === false) { can = false; break; }
-          if (can && j < K - 1 && pos + clues[j] < length && known[pos + clues[j]] === true) can = false;
+      for (let start = 0; start + clues[j] <= length; start++) {
+        if (can[start][j]) {
+          let ok = true;
+          for (let k = 0; k < clues[j]; k++) {
+            if (known[start + k] === false) { ok = false; break; }
+          }
+          if (ok && j < K - 1 && start + clues[j] < length && known[start + clues[j]] === true) ok = false;
+          if (ok) {
+            const nextPos = start + clues[j] + (j < K - 1 ? 1 : 0);
+            if (nextPos <= length && (j === K - 1 || can[nextPos][j + 1])) {
+              if (leftStart[j] === Infinity) leftStart[j] = start;
+              rightStart[j] = Math.max(rightStart[j], start);
+            }
+          }
         }
-        if (can && dp[pos][j]) break;
-        pos++;
       }
-      if (pos + clues[j] > length) {
+      if (leftStart[j] === Infinity) {
         this.lineCache.set(key, null);
         return null;
       }
-      leftStart[j] = pos;
-      pos += clues[j] + (j < K - 1 ? 1 : 0);
     }
 
-    // Compute rightmost starts (from the end)
-    pos = length;
-    for (let j = K - 1; j >= 0; j--) {
-      while (pos > 0) {
-        const start = pos - clues[j];
-        if (start < 0) break;
-        let can = true;
-        for (let k = 0; k < clues[j]; k++) if (known[start + k] === false) { can = false; break; }
-        if (can && j < K - 1 && start + clues[j] < length && known[start + clues[j]] === true) can = false;
-        // Check if reachable from left somehow - simplified
-        if (can) break;
-        pos--;
-      }
-      const start = pos - clues[j];
-      if (start < 0) {
-        this.lineCache.set(key, null);
-        return null;
-      }
-      rightStart[j] = start;
-      pos = start - (j > 0 ? 1 : 0);
-    }
-
-    // Mark forced based on overlapping ranges of blocks
     const forced = Array(length).fill(null);
-    const isFilled = Array(length).fill(false);
-    const isEmpty = Array(length).fill(false);
-
-    for (let j = 0; j < K; j++) {
-      const ls = leftStart[j];
-      const rs = rightStart[j];
-      const clue = clues[j];
-      // The overlapping part is forced filled
-      const overlapStart = Math.max(ls, rs);
-      const overlapEnd = Math.min(ls + clue, rs + clue);
-      for (let i = overlapStart; i < overlapEnd; i++) {
-        isFilled[i] = true;
-      }
-    }
-
-    // Cells that cannot be filled by any block are empty
-    // More precise: use DP to mark possible filled cells
     const canBeFilled = Array(length).fill(false);
-    // Simple pass: any cell that is in some possible block placement
-    // For efficiency, re-use the fact that if a cell is never covered in possible, empty
+
     for (let j = 0; j < K; j++) {
       const ls = leftStart[j];
       const rs = rightStart[j];
       const clue = clues[j];
+      if (ls > rs) {
+        this.lineCache.set(key, null);
+        return null;
+      }
+      const oS = Math.max(ls, rs);
+      const oE = Math.min(ls + clue, rs + clue);
+      for (let i = oS; i < oE; i++) forced[i] = true;
+
       for (let s = ls; s <= rs; s++) {
-        for (let k = 0; k < clue; k++) {
-          if (s + k < length) canBeFilled[s + k] = true;
-        }
+        for (let k = 0; k < clue; k++) canBeFilled[s + k] = true;
       }
     }
 
     for (let i = 0; i < length; i++) {
-      if (known[i] === true) forced[i] = true;
-      else if (known[i] === false) forced[i] = false;
-      else if (isFilled[i]) forced[i] = true;
-      else if (!canBeFilled[i]) forced[i] = false;
-      // else null (unknown)
+      if (known[i] !== null) {
+        forced[i] = known[i];
+      } else if (!canBeFilled[i]) {
+        forced[i] = false;
+      }
     }
 
-    // Consistency check
     for (let i = 0; i < length; i++) {
-      if (known[i] !== null && forced[i] !== null && forced[i] !== known[i]) {
+      if (known[i] !== null && forced[i] !== null && known[i] !== forced[i]) {
         this.lineCache.set(key, null);
         return null;
       }
@@ -218,7 +179,7 @@ class NonogramSolver {
       for (let c = 0; c < p.cols; c++) {
         if (forced[c] !== null && this.grid[idx][c] === null) {
           this.grid[idx][c] = forced[c];
-          this.changeStack.push([idx, c, null]);
+          this.changeStack.push([idx, c]);
           this.dirtyCols.add(c);
           changed = true;
         }
@@ -227,7 +188,7 @@ class NonogramSolver {
       for (let r = 0; r < p.rows; r++) {
         if (forced[r] !== null && this.grid[r][idx] === null) {
           this.grid[r][idx] = forced[r];
-          this.changeStack.push([r, idx, null]);
+          this.changeStack.push([r, idx]);
           this.dirtyRows.add(r);
           changed = true;
         }
@@ -305,7 +266,7 @@ class NonogramSolver {
 
     for (const val of [true, false]) {
       this.grid[r][c] = val;
-      this.changeStack.push([r, c, null]);
+      this.changeStack.push([r, c]);
       this.dirtyRows.add(r);
       this.dirtyCols.add(c);
       const res = this.search();
@@ -317,15 +278,14 @@ class NonogramSolver {
 
   _undo(mark) {
     while (this.changeStack.length > mark) {
-      const [r, c, prev] = this.changeStack.pop();
-      this.grid[r][c] = prev;
+      const [r, c] = this.changeStack.pop();
+      this.grid[r][c] = null;
     }
   }
 
   solve() {
     try {
-      const result = this.search();
-      return result;
+      return this.search();
     } catch (e) {
       return null;
     }
