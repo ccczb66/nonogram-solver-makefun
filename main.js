@@ -1,4 +1,4 @@
-// Nonogram solver v1.23: Complete deterministic implementation with bounds, line caching, MRV + change-stack backtracking.
+// Nonogram solver v1.24: Performance improvements on v1.23 - faster line key, higher propagation guard, safety limits on enumeration.
 
 function readPuzzle(input) {
   const lines = input.trim().split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -37,11 +37,11 @@ class NonogramSolver {
   }
 
   _lineKey(length, clues, known) {
-    let s = length + "|" + clues.join(",") + "|";
+    const parts = [String(length), clues.join(",")];
     for (let i = 0; i < length; i++) {
-      s += known[i] === true ? "T" : known[i] === false ? "F" : "N";
+      parts.push(known[i] === true ? "T" : known[i] === false ? "F" : "N");
     }
-    return s;
+    return parts.join("|");
   }
 
   _computeBounds(length, clues, known) {
@@ -96,7 +96,6 @@ class NonogramSolver {
     if (this.lineCache.has(key)) return this.lineCache.get(key);
 
     if (this.lineCache.size > this.maxCache) {
-      // Partial eviction: drop oldest ~20%
       const toDrop = Math.floor(this.maxCache * 0.2);
       let dropped = 0;
       for (const k of this.lineCache.keys()) {
@@ -112,48 +111,18 @@ class NonogramSolver {
     }
 
     if (clues.length === 0) {
-      const forced = known.map(v => v === true ? null : false); // all false if empty
       for (let i = 0; i < length; i++) if (known[i] === true) {
         this.lineCache.set(key, null);
         return null;
       }
+      const forced = Array(length).fill(false);
       this.lineCache.set(key, forced);
       return forced;
     }
 
-    // Enumerate valid placements and compute intersection
-    const mustFill = Array(length).fill(true);
-    const canFill = Array(length).fill(false);
-    let found = 0;
-
-    const place = (ci, pos) => {
-      if (ci === clues.length) {
-        // Check remaining cells are not forced true
-        for (let i = pos; i < length; i++) if (known[i] === true) return;
-        found++;
-        for (let i = 0; i < length; i++) {
-          // Track what is always true / sometimes true (simplified via separate arrays later)
-        }
-        return;
-      }
-      const clue = clues[ci];
-      const minStart = Math.max(bounds.left[ci], pos);
-      const maxStart = bounds.right[ci];
-      for (let start = minStart; start <= maxStart && start + clue <= length; start++) {
-        // Check placement feasible
-        let ok = true;
-        for (let k = 0; k < clue; k++) if (known[start + k] === false) { ok = false; break; }
-        if (!ok) continue;
-        if (ci < clues.length - 1 && start + clue < length && known[start + clue] === true) continue;
-        // Place and recurse
-        place(ci + 1, start + clue + 1);
-        if (found > 1 && /* early stop possible */ false) break; // keep simple for correctness
-      }
-    };
-
-    // Better: collect all valid full lines via recursion and intersect
     const valids = [];
     const rec = (ci, pos, line) => {
+      if (valids.length > 5000) return;
       if (ci === clues.length) {
         for (let i = pos; i < length; i++) {
           if (known[i] === true) return;
@@ -171,6 +140,7 @@ class NonogramSolver {
           for (let i = pos; i < start; i++) if (known[i] === true) { ok = false; break; }
           if (!ok) continue;
         }
+        if (ci < clues.length - 1 && start + clue < length && known[start + clue] === true) continue;
         const newLine = line.slice();
         for (let i = pos; i < start; i++) newLine[i] = false;
         for (let k = 0; k < clue; k++) newLine[start + k] = true;
@@ -193,7 +163,6 @@ class NonogramSolver {
       }
       if (same) forced[i] = first;
     }
-    // Respect already known
     for (let i = 0; i < length; i++) {
       if (known[i] !== null && forced[i] !== null && forced[i] !== known[i]) {
         this.lineCache.set(key, null);
@@ -235,7 +204,7 @@ class NonogramSolver {
   propagate() {
     const p = this.p;
     let guard = 0;
-    while ((this.dirtyRows.size > 0 || this.dirtyCols.size > 0) && guard++ < 100000) {
+    while ((this.dirtyRows.size > 0 || this.dirtyCols.size > 0) && guard++ < 200000) {
       if (this.dirtyRows.size > 0) {
         const r = this.dirtyRows.values().next().value;
         this.dirtyRows.delete(r);
@@ -269,6 +238,7 @@ class NonogramSolver {
     for (let r = 0; r < this.p.rows; r++) {
       let rowUnk = 0;
       for (let c = 0; c < this.p.cols; c++) if (this.grid[r][c] === null) rowUnk++;
+      if (rowUnk === 0) continue;
       for (let c = 0; c < this.p.cols; c++) {
         if (this.grid[r][c] !== null) continue;
         let colUnk = 0;
@@ -298,7 +268,6 @@ class NonogramSolver {
     if (!cell) return null;
     const [r, c] = cell;
 
-    // Try true first
     for (const val of [true, false]) {
       this.grid[r][c] = val;
       this.changeStack.push([r, c, null]);
@@ -316,7 +285,6 @@ class NonogramSolver {
       const [r, c, prev] = this.changeStack.pop();
       this.grid[r][c] = prev;
     }
-    // Dirty sets may over-approximate; safe to leave
   }
 
   solve() {
