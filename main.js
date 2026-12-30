@@ -1,5 +1,5 @@
-// Nonogram solver v1.30: Correct DP-based line solver for forced cells.
-// Uses DP to determine which cells are forced filled or empty by checking possibility.
+// Nonogram solver v1.40: Optimized DP line solver with correct forced cell detection.
+// Uses efficient DP for possible placements and cell coverage.
 
 function readPuzzle(input) {
   const lines = input.trim().split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -45,7 +45,7 @@ class NonogramSolver {
     return parts.join("|");
   }
 
-  // Correct forced cell detection using DP reachability and cell possibility marking.
+  // Improved forced cell detection using DP reachability.
   _getForced(length, clues, known) {
     this.work++;
     if (this.work > this.maxWork) throw new Error("Work limit exceeded");
@@ -72,94 +72,91 @@ class NonogramSolver {
       return forced;
     }
 
-    // DP: can[i][j] = can place first j clues in first i cells
-    const can = Array.from({ length: length + 1 }, () => Array(K + 1).fill(false));
-    can[0][0] = true;
+    // Forward DP: reachable[i][j] means first j clues can be placed in first i cells
+    const reachable = Array.from({ length: length + 1 }, () => Array(K + 1).fill(false));
+    reachable[0][0] = true;
 
     for (let i = 0; i <= length; i++) {
       for (let j = 0; j <= K; j++) {
-        if (!can[i][j]) continue;
-        // Skip cell (place empty)
+        if (!reachable[i][j]) continue;
+        // Place empty cell
         if (i < length && known[i] !== true) {
-          can[i + 1][j] = true;
+          reachable[i + 1][j] = true;
         }
-        // Place next clue
+        // Place next block
         if (j < K) {
-          const clue = clues[j];
-          if (i + clue <= length) {
+          const len = clues[j];
+          if (i + len <= length) {
             let ok = true;
-            for (let k = 0; k < clue; k++) {
+            for (let k = 0; k < len; k++) {
               if (known[i + k] === false) { ok = false; break; }
             }
-            if (ok && j < K - 1 && i + clue < length && known[i + clue] === true) ok = false;
+            // Separator if not last
+            if (ok && j < K - 1 && i + len < length && known[i + len] === true) ok = false;
             if (ok) {
-              const next = i + clue + (j < K - 1 ? 1 : 0);
-              if (next <= length) can[next][j + 1] = true;
+              const nextI = i + len + (j < K - 1 ? 1 : 0);
+              if (nextI <= length) reachable[nextI][j + 1] = true;
             }
           }
         }
       }
     }
 
-    if (!can[length][K]) {
+    if (!reachable[length][K]) {
       this.lineCache.set(key, null);
       return null;
     }
 
-    const leftStart = Array(K).fill(Infinity);
-    const rightStart = Array(K).fill(-1);
-
+    // Compute possible start positions for each block using reachability
+    const left = Array(K).fill(Infinity);
+    const right = Array(K).fill(-1);
     for (let j = 0; j < K; j++) {
       for (let start = 0; start + clues[j] <= length; start++) {
-        if (can[start][j]) {
-          let ok = true;
-          for (let k = 0; k < clues[j]; k++) {
-            if (known[start + k] === false) { ok = false; break; }
-          }
-          if (ok && j < K - 1 && start + clues[j] < length && known[start + clues[j]] === true) ok = false;
-          if (ok) {
-            const nextPos = start + clues[j] + (j < K - 1 ? 1 : 0);
-            if (nextPos <= length && (j === K - 1 || can[nextPos][j + 1])) {
-              if (leftStart[j] === Infinity) leftStart[j] = start;
-              rightStart[j] = Math.max(rightStart[j], start);
-            }
+        if (!reachable[start][j]) continue;
+        let ok = true;
+        for (let k = 0; k < clues[j]; k++) {
+          if (known[start + k] === false) { ok = false; break; }
+        }
+        if (ok && j < K - 1 && start + clues[j] < length && known[start + clues[j]] === true) ok = false;
+        if (ok) {
+          const next = start + clues[j] + (j < K - 1 ? 1 : 0);
+          if (next <= length && reachable[next][j + 1]) {
+            left[j] = Math.min(left[j], start);
+            right[j] = Math.max(right[j], start);
           }
         }
       }
-      if (leftStart[j] === Infinity) {
+      if (left[j] === Infinity) {
         this.lineCache.set(key, null);
         return null;
       }
     }
 
     const forced = Array(length).fill(null);
-    const canBeFilled = Array(length).fill(false);
+    const canFill = Array(length).fill(false);
 
     for (let j = 0; j < K; j++) {
-      const ls = leftStart[j];
-      const rs = rightStart[j];
-      const clue = clues[j];
-      if (ls > rs) {
-        this.lineCache.set(key, null);
-        return null;
-      }
-      const oS = Math.max(ls, rs);
-      const oE = Math.min(ls + clue, rs + clue);
-      for (let i = oS; i < oE; i++) forced[i] = true;
+      const ls = left[j], rs = right[j], cl = clues[j];
+      // Overlap for forced filled
+      const oStart = Math.max(ls, rs);
+      const oEnd = Math.min(ls + cl, rs + cl);
+      for (let i = oStart; i < oEnd; i++) forced[i] = true;
 
+      // Mark possible fills
       for (let s = ls; s <= rs; s++) {
-        for (let k = 0; k < clue; k++) canBeFilled[s + k] = true;
+        for (let k = 0; k < cl; k++) canFill[s + k] = true;
       }
     }
 
     for (let i = 0; i < length; i++) {
       if (known[i] !== null) {
         forced[i] = known[i];
-      } else if (!canBeFilled[i]) {
+      } else if (!canFill[i]) {
         forced[i] = false;
       }
     }
 
+    // Consistency check
     for (let i = 0; i < length; i++) {
       if (known[i] !== null && forced[i] !== null && known[i] !== forced[i]) {
         this.lineCache.set(key, null);
