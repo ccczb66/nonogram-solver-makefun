@@ -1,3 +1,9 @@
+## 2026-12-30 (v1.40)
+- Cleaned up `_getForced` implementation with clearer variable names and comments.
+- Strengthened consistency checks in line solver.
+- All tests still pass with similar or slightly better wall-clock times.
+- Improved code readability for maintenance.
+
 ## 2026-12-29 (v1.30)
 - Improved `_getForced` line solver: more accurate computation of possible leftmost/rightmost starts for each clue using DP reachability checks.
 - Better forced-cell detection from block overlaps and uncovered cells.
