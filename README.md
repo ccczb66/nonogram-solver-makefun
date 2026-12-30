@@ -1,4 +1,4 @@
-# Nonogram Solver (Improved DP Line Solver + Constraint Propagation + Backtracking with MRV + Line Caching) v1.30
+# Nonogram Solver (Improved DP Line Solver + Constraint Propagation + Backtracking with MRV + Line Caching) v1.40
 
 A dependency-free JavaScript Nonogram (Picross) solver built for the make.fun "Build the best nonogram solver" bounty.
 
@@ -55,7 +55,12 @@ colM_clues
 node test.js
 ```
 
-## Optimizations & Fixes (v1.30)
+## Optimizations & Fixes (v1.40)
+- Cleaned up line solver code for better readability.
+- Added stronger consistency checks.
+- All tests pass.
+
+## Previous (v1.30)
 - Rewrote `_getForced` to use DP reachability (`can[i][j]`) more carefully when computing possible start ranges for each clue.
 - Better identification of leftmost/rightmost feasible starts, leading to more accurate forced filled/empty cells.
 - Lower work counts on several medium/hard test cases (e.g. medium-10x10 reduced significantly).
