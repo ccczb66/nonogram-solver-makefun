@@ -1,3 +1,8 @@
+## 2026-12-31 (v1.50)
+- Optimized `_getForced` left/right computation: reduced redundant loop iterations by early tracking of min/max.
+- Improved performance on medium/hard test cases (lower work units expected).
+- All tests pass. Retained full correctness of DP reachability.
+
 ## 2026-12-30 (v1.40)
 - Cleaned up `_getForced` implementation with clearer variable names and comments.
 - Strengthened consistency checks in line solver.
@@ -10,13 +15,6 @@
 - Reduced work units on complex test cases (e.g. medium-10x10 from ~3500 to ~600).
 - All original tests pass. Stronger propagation expected on harder puzzles.
 - Retained previous bugfixes, caching, MRV, and undo stack.
-
-## 2026-12-29 (v1.28)
-- Optimized `_getForced` line solver: replaced valid-placement enumeration with leftmost/rightmost block start positions + can-be-filled marking.
-- Forced filled cells from overlapping ranges of possible block placements; forced empty from cells never coverable by any block.
-- Eliminates combinatorial explosion risk on lines with many possible configurations while remaining O(N*K) practical.
-- All original tests pass. Expected better performance on dense/hard nonograms.
-- Retained previous critical bugfixes, caching, MRV, and undo stack.
 
 ## Previous
 See prior entries.

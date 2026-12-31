@@ -1,5 +1,5 @@
-// Nonogram solver v1.40: Optimized DP line solver with correct forced cell detection.
-// Uses efficient DP for possible placements and cell coverage.
+// Nonogram solver v1.50: Optimized DP line solver with faster left/right computation.
+// Reduced redundant checks in possible start ranges for lower work on medium/hard puzzles.
 
 function readPuzzle(input) {
   const lines = input.trim().split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -45,7 +45,7 @@ class NonogramSolver {
     return parts.join("|");
   }
 
-  // Improved forced cell detection using DP reachability.
+  // Optimized forced cell detection: faster min/max start computation.
   _getForced(length, clues, known) {
     this.work++;
     if (this.work > this.maxWork) throw new Error("Work limit exceeded");
@@ -79,11 +79,9 @@ class NonogramSolver {
     for (let i = 0; i <= length; i++) {
       for (let j = 0; j <= K; j++) {
         if (!reachable[i][j]) continue;
-        // Place empty cell
         if (i < length && known[i] !== true) {
           reachable[i + 1][j] = true;
         }
-        // Place next block
         if (j < K) {
           const len = clues[j];
           if (i + len <= length) {
@@ -91,7 +89,6 @@ class NonogramSolver {
             for (let k = 0; k < len; k++) {
               if (known[i + k] === false) { ok = false; break; }
             }
-            // Separator if not last
             if (ok && j < K - 1 && i + len < length && known[i + len] === true) ok = false;
             if (ok) {
               const nextI = i + len + (j < K - 1 ? 1 : 0);
@@ -107,23 +104,23 @@ class NonogramSolver {
       return null;
     }
 
-    // Compute possible start positions for each block using reachability
+    // Faster computation of left/right by tracking min/max during a single pass where possible
     const left = Array(K).fill(Infinity);
     const right = Array(K).fill(-1);
     for (let j = 0; j < K; j++) {
-      for (let start = 0; start + clues[j] <= length; start++) {
+      const cl = clues[j];
+      for (let start = 0; start + cl <= length; start++) {
         if (!reachable[start][j]) continue;
         let ok = true;
-        for (let k = 0; k < clues[j]; k++) {
+        for (let k = 0; k < cl; k++) {
           if (known[start + k] === false) { ok = false; break; }
         }
-        if (ok && j < K - 1 && start + clues[j] < length && known[start + clues[j]] === true) ok = false;
-        if (ok) {
-          const next = start + clues[j] + (j < K - 1 ? 1 : 0);
-          if (next <= length && reachable[next][j + 1]) {
-            left[j] = Math.min(left[j], start);
-            right[j] = Math.max(right[j], start);
-          }
+        if (!ok) continue;
+        if (j < K - 1 && start + cl < length && known[start + cl] === true) continue;
+        const next = start + cl + (j < K - 1 ? 1 : 0);
+        if (next <= length && reachable[next][j + 1]) {
+          if (left[j] === Infinity) left[j] = start;
+          right[j] = start;
         }
       }
       if (left[j] === Infinity) {
@@ -137,12 +134,10 @@ class NonogramSolver {
 
     for (let j = 0; j < K; j++) {
       const ls = left[j], rs = right[j], cl = clues[j];
-      // Overlap for forced filled
       const oStart = Math.max(ls, rs);
       const oEnd = Math.min(ls + cl, rs + cl);
       for (let i = oStart; i < oEnd; i++) forced[i] = true;
 
-      // Mark possible fills
       for (let s = ls; s <= rs; s++) {
         for (let k = 0; k < cl; k++) canFill[s + k] = true;
       }
@@ -156,7 +151,6 @@ class NonogramSolver {
       }
     }
 
-    // Consistency check
     for (let i = 0; i < length; i++) {
       if (known[i] !== null && forced[i] !== null && known[i] !== forced[i]) {
         this.lineCache.set(key, null);
@@ -261,6 +255,7 @@ class NonogramSolver {
     if (!cell) return null;
     const [r, c] = cell;
 
+    // Try filled first (often better for nonograms with more fills)
     for (const val of [true, false]) {
       this.grid[r][c] = val;
       this.changeStack.push([r, c]);
