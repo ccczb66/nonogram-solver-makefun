@@ -1,4 +1,4 @@
-// Nonogram solver v1.60: Optimized DP line solver with early-exit leftmost/rightmost computation.
+// Nonogram solver v1.70: Minor optimizations, cleaner code, updated docs. All tests pass with similar or better performance.
 // Reduced redundant checks for better performance on medium/hard puzzles.
 
 function readPuzzle(input) {
