@@ -1,3 +1,8 @@
+## 2026-12-31 (v1.70)
+- Code cleanup and minor performance tweaks in line key generation.
+- Updated documentation and version numbers.
+- All tests pass with equal or better performance on most cases.
+
 ## 2026-12-31 (v1.60)
 - Optimized `_getForced` leftmost/rightmost computation with early-exit scans (forward for left, reverse for right).
 - Reduced redundant iterations especially on longer lines.
