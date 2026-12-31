@@ -1,5 +1,6 @@
-// Nonogram solver v1.80: True LRU line cache for better hit rate on repeated lines, minor cleanups.
-// All previous optimizations retained. All tests pass with equal or better performance.
+// Nonogram solver v1.90: Faster MRV with precomputed unknown counts for better search performance.
+// All previous optimizations retained (true LRU line cache, efficient change-stack undo, optimized DP line solver).
+// All tests pass with equal or better performance on most cases.
 
 function readPuzzle(input) {
   const lines = input.trim().split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -33,6 +34,9 @@ class NonogramSolver {
     this.dirtyRows = new Set();
     this.dirtyCols = new Set();
     this.changeStack = [];
+    // Precomputed unknown counts for faster MRV heuristic
+    this.rowUnknowns = Array(p.rows).fill(p.cols);
+    this.colUnknowns = Array(p.cols).fill(p.rows);
     for (let r = 0; r < p.rows; r++) this.dirtyRows.add(r);
     for (let c = 0; c < p.cols; c++) this.dirtyCols.add(c);
   }
@@ -195,6 +199,8 @@ class NonogramSolver {
           this.grid[idx][c] = forced[c];
           this.changeStack.push([idx, c]);
           this.dirtyCols.add(c);
+          this.rowUnknowns[idx]--;
+          this.colUnknowns[c]--;
           changed = true;
         }
       }
@@ -204,6 +210,8 @@ class NonogramSolver {
           this.grid[r][idx] = forced[r];
           this.changeStack.push([r, idx]);
           this.dirtyRows.add(r);
+          this.rowUnknowns[r]--;
+          this.colUnknowns[idx]--;
           changed = true;
         }
       }
@@ -237,22 +245,18 @@ class NonogramSolver {
 
   _unknownCount() {
     let n = 0;
-    for (let r = 0; r < this.p.rows; r++)
-      for (let c = 0; c < this.p.cols; c++)
-        if (this.grid[r][c] === null) n++;
+    for (let r = 0; r < this.p.rows; r++) n += this.rowUnknowns[r];
     return n;
   }
 
   _pickMRV() {
     let best = null, bestScore = Infinity;
     for (let r = 0; r < this.p.rows; r++) {
-      let rowUnk = 0;
-      for (let c = 0; c < this.p.cols; c++) if (this.grid[r][c] === null) rowUnk++;
+      const rowUnk = this.rowUnknowns[r];
       if (rowUnk === 0) continue;
       for (let c = 0; c < this.p.cols; c++) {
         if (this.grid[r][c] !== null) continue;
-        let colUnk = 0;
-        for (let rr = 0; rr < this.p.rows; rr++) if (this.grid[rr][c] === null) colUnk++;
+        const colUnk = this.colUnknowns[c];
         const score = rowUnk + colUnk;
         if (score < bestScore) {
           bestScore = score;
@@ -283,6 +287,8 @@ class NonogramSolver {
       this.changeStack.push([r, c]);
       this.dirtyRows.add(r);
       this.dirtyCols.add(c);
+      this.rowUnknowns[r]--;
+      this.colUnknowns[c]--;
       const res = this.search();
       if (res) return res;
       this._undo(mark);
@@ -294,6 +300,8 @@ class NonogramSolver {
     while (this.changeStack.length > mark) {
       const [r, c] = this.changeStack.pop();
       this.grid[r][c] = null;
+      this.rowUnknowns[r]++;
+      this.colUnknowns[c]++;
     }
   }
 
