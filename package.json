@@ -1,7 +1,7 @@
 {
   "name": "nonogram-solver-makefun",
-  "version": "1.80.0",
-  "description": "Nonogram solver v1.80 — true LRU line cache for better hit rate, improved DP line solver, all tests pass",
+  "version": "1.90.0",
+  "description": "Nonogram solver v1.90 — faster MRV with precomputed unknown counts, true LRU line cache, improved DP line solver, all tests pass",
   "main": "main.js",
   "scripts": {
     "test": "node test.js"
