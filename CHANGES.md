@@ -1,3 +1,9 @@
+## 2026-12-31 (v1.90)
+- Faster MRV heuristic: precomputed rowUnknowns and colUnknowns arrays instead of rescanning the grid each time.
+- Unknown counts maintained on every cell set (in line apply and search branching) and correctly restored on undo via the change stack.
+- Improved search performance on larger grids where MRV is called frequently.
+- All tests pass with equal or better wall-clock times.
+
 ## 2026-12-31 (v1.80)
 - Improved line cache to true LRU using Map insertion order (hit moves to most-recent; eviction removes least-recent).
 - Better cache hit rates on puzzles with repeated line patterns.
