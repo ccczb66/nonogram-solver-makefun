@@ -1,7 +1,7 @@
 {
   "name": "nonogram-solver-makefun",
-  "version": "1.30.0",
-  "description": "Nonogram solver v1.30 — improved DP line solver for better forced cells, lower work on complex puzzles, all tests pass",
+  "version": "1.70.0",
+  "description": "Nonogram solver v1.70 — improved DP line solver for better forced cells, lower work on complex puzzles, all tests pass",
   "main": "main.js",
   "scripts": {
     "test": "node test.js"
