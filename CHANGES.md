@@ -1,3 +1,9 @@
+## 2026-12-31 (v1.80)
+- Improved line cache to true LRU using Map insertion order (hit moves to most-recent; eviction removes least-recent).
+- Better cache hit rates on puzzles with repeated line patterns.
+- Documentation and version update.
+- All tests pass with equal or better performance.
+
 ## 2026-12-31 (v1.70)
 - Code cleanup and minor performance tweaks in line key generation.
 - Updated documentation and version numbers.

@@ -1,5 +1,5 @@
-// Nonogram solver v1.70: Minor optimizations, cleaner code, updated docs. All tests pass with similar or better performance.
-// Reduced redundant checks for better performance on medium/hard puzzles.
+// Nonogram solver v1.80: True LRU line cache for better hit rate on repeated lines, minor cleanups.
+// All previous optimizations retained. All tests pass with equal or better performance.
 
 function readPuzzle(input) {
   const lines = input.trim().split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -29,7 +29,7 @@ class NonogramSolver {
     this.maxWork = options.maxWork || 50000000;
     this.maxCache = options.maxCache || 300000;
     this.grid = Array.from({ length: p.rows }, () => Array(p.cols).fill(null));
-    this.lineCache = new Map();
+    this.lineCache = new Map(); // Map used as LRU (insertion order)
     this.dirtyRows = new Set();
     this.dirtyCols = new Set();
     this.changeStack = [];
@@ -45,29 +45,39 @@ class NonogramSolver {
     return parts.join("|");
   }
 
+  _cacheGet(key) {
+    if (!this.lineCache.has(key)) return undefined;
+    const val = this.lineCache.get(key);
+    // Move to most-recently-used
+    this.lineCache.delete(key);
+    this.lineCache.set(key, val);
+    return val;
+  }
+
+  _cacheSet(key, val) {
+    if (this.lineCache.size >= this.maxCache) {
+      // Evict least-recently-used (first entry)
+      const firstKey = this.lineCache.keys().next().value;
+      this.lineCache.delete(firstKey);
+    }
+    this.lineCache.set(key, val);
+  }
+
   _getForced(length, clues, known) {
     this.work++;
     if (this.work > this.maxWork) throw new Error("Work limit exceeded");
     const key = this._lineKey(length, clues, known);
-    if (this.lineCache.has(key)) return this.lineCache.get(key);
-
-    if (this.lineCache.size > this.maxCache) {
-      let dropped = 0;
-      const toDrop = Math.floor(this.maxCache * 0.2);
-      for (const k of this.lineCache.keys()) {
-        this.lineCache.delete(k);
-        if (++dropped >= toDrop) break;
-      }
-    }
+    const cached = this._cacheGet(key);
+    if (cached !== undefined) return cached;
 
     const K = clues.length;
     if (K === 0) {
       for (let i = 0; i < length; i++) if (known[i] === true) {
-        this.lineCache.set(key, null);
+        this._cacheSet(key, null);
         return null;
       }
       const forced = Array(length).fill(false);
-      this.lineCache.set(key, forced);
+      this._cacheSet(key, forced);
       return forced;
     }
 
@@ -98,7 +108,7 @@ class NonogramSolver {
     }
 
     if (!reachable[length][K]) {
-      this.lineCache.set(key, null);
+      this._cacheSet(key, null);
       return null;
     }
 
@@ -122,7 +132,7 @@ class NonogramSolver {
         }
       }
       if (left[j] === Infinity) {
-        this.lineCache.set(key, null);
+        this._cacheSet(key, null);
         return null;
       }
       // Rightmost: scan backward, take first valid
@@ -166,12 +176,12 @@ class NonogramSolver {
 
     for (let i = 0; i < length; i++) {
       if (known[i] !== null && forced[i] !== null && known[i] !== forced[i]) {
-        this.lineCache.set(key, null);
+        this._cacheSet(key, null);
         return null;
       }
     }
 
-    this.lineCache.set(key, forced);
+    this._cacheSet(key, forced);
     return forced;
   }
 

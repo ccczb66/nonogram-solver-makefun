@@ -1,4 +1,4 @@
-# Nonogram Solver (Improved DP Line Solver + Constraint Propagation + Backtracking with MRV + Line Caching) v1.70
+# Nonogram Solver (Improved DP Line Solver + Constraint Propagation + Backtracking with MRV + LRU Line Caching) v1.80
 
 A dependency-free JavaScript Nonogram (Picross) solver built for the make.fun "Build the best nonogram solver" bounty.
 
@@ -6,7 +6,7 @@ A dependency-free JavaScript Nonogram (Picross) solver built for the make.fun "B
 - **Optimized Dynamic Programming line solver** with early-exit leftmost/rightmost possible starts
 - Accurate forced cell detection (filled from block overlaps, empty from uncovered cells)
 - Line-solving constraint propagation
-- **Line possibility caching** with compact keys and size limit + partial eviction
+- **True LRU line possibility caching** (Map-based, moves hit entries to most-recent, evicts least-recent)
 - **Improved MRV heuristic** based on sum of remaining unknown cells in row and column
 - Backtracking search with full propagation at each step (tries filled first)
 - **Efficient change-stack undo** — no full grid copies during search
@@ -55,15 +55,16 @@ colM_clues
 node test.js
 ```
 
-## Optimizations & Fixes (v1.70)
+## Optimizations & Fixes (v1.80)
+- Replaced partial-eviction cache with true LRU (access moves entry to end; eviction removes oldest).
+- Better retention of frequently reused line configurations.
+- Code cleanup and documentation update.
+- All tests pass with equal or better performance on most cases.
+
+## Previous (v1.70)
 - Code cleanup and minor performance tweaks.
 - Updated documentation.
 - All tests pass with equal or better performance on most cases.
-
-## Previous (v1.60)
-- Early-exit scanning for leftmost and rightmost possible starts in `_getForced` (forward for left, reverse for right).
-- Reduced redundant loop iterations on longer lines.
-- All tests pass with equal or better performance.
 
 ## License
 BSD Zero Clause (see LICENSE)
